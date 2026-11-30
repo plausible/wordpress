@@ -258,7 +258,7 @@ class WooCommerce {
 			return;
 		}
 
-		if ( ! $this->is_direct_add_to_cart_tracked() ) {
+		if ( ! $this->should_track_direct_add_to_cart() ) {
 			return;
 		}
 
@@ -275,7 +275,7 @@ class WooCommerce {
 	 *
 	 * @return bool
 	 */
-	private function is_direct_add_to_cart_tracked() {
+	private function should_track_direct_add_to_cart() {
 		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? wp_unslash( $_SERVER['HTTP_REFERER'] ) : '';
 		$tracked = $referer && ( new Proxy( false ) )->is_allowed_host( $referer );
 
