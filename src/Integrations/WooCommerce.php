@@ -276,11 +276,11 @@ class WooCommerce {
 	 * @return bool
 	 */
 	private function is_direct_add_to_cart_tracked() {
-		$referer = wp_get_raw_referer();
+		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? wp_unslash( $_SERVER['HTTP_REFERER'] ) : '';
 		$tracked = $referer && ( new Proxy( false ) )->is_allowed_host( $referer );
 
 		foreach ( [ 'utm_source', 'source', 'ref' ] as $param ) {
-			if ( ! empty( $_GET[ $param ] ) ) {
+			if ( isset( $_GET[ $param ] ) && is_string( $_GET[ $param ] ) && '' !== trim( $_GET[ $param ] ) ) {
 				$tracked = true;
 			}
 		}

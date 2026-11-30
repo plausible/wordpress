@@ -174,8 +174,22 @@ class WooCommerceTest extends TestCase {
 			$class->track_direct_add_to_cart();
 		}
 
+		// A relative _wp_http_referer request field doesn't hide a same-site Referer.
+		$_REQUEST['_wp_http_referer'] = '/shop/';
+		$_SERVER['HTTP_REFERER']      = home_url( '/shop/' );
+
+		$class = $this->getMockBuilder( WooCommerce::class )
+		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->setConstructorArgs( [ false ] )
+		              ->getMock();
+		$class->expects( $this->once() )->method( 'track_add_to_cart' );
+
+		$class->track_direct_add_to_cart();
+
+		unset( $_REQUEST['_wp_http_referer'] );
+
 		$_SERVER['HTTP_REFERER'] = '';
-		$_GET['utm_source']      = 'newsletter';
+		$_GET['utm_source']      = '0';
 
 		$class = $this->getMockBuilder( WooCommerce::class )
 		              ->onlyMethods( [ 'track_add_to_cart' ] )
