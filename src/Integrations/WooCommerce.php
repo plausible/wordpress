@@ -258,11 +258,34 @@ class WooCommerce {
 			return;
 		}
 
+		if ( ! $this->should_track_direct_add_to_cart() ) {
+			return;
+		}
+
 		$product_id = absint( wp_unslash( $_REQUEST['add-to-cart'] ) );
 		$product    = wc_get_product( $product_id );
 		$quantity   = isset( $_REQUEST['quantity'] ) ? absint( wp_unslash( $_REQUEST['quantity'] ) ) : 1;
 
 		$this->track_add_to_cart( $product, [ 'id' => $product_id, 'quantity' => $quantity ] );
+	}
+
+	/**
+	 * Direct add to cart requests are only tracked when they're referred by this site or carry a source parameter (e.g. a
+	 * newsletter link with utm_source), because crawlers request these links without either.
+	 *
+	 * @return bool
+	 */
+	private function should_track_direct_add_to_cart() {
+		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? wp_unslash( $_SERVER['HTTP_REFERER'] ) : '';
+		$tracked = $referer && ( new Proxy( false ) )->is_allowed_host( $referer );
+
+		foreach ( [ 'utm_source', 'source', 'ref' ] as $param ) {
+			if ( isset( $_GET[ $param ] ) && is_string( $_GET[ $param ] ) && '' !== trim( $_GET[ $param ] ) ) {
+				$tracked = true;
+			}
+		}
+
+		return (bool) apply_filters( 'plausible_analytics_woocommerce_track_direct_add_to_cart', $tracked );
 	}
 
 	/**
