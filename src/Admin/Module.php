@@ -29,6 +29,7 @@ class Module {
 	 * @return void
 	 */
 	private function init() {
+		add_action( 'admin_init', [ $this, 'maybe_update_module' ] );
 		add_action( 'update_option_plausible_analytics_settings', [ $this, 'maybe_install_module' ], 9, 2 );
 		add_filter( 'pre_update_option_plausible_analytics_settings', [ $this, 'maybe_enable_proxy' ], 10, 2 );
 	}
@@ -50,6 +51,36 @@ class Module {
 			$this->install();
 		} elseif ( $settings_proxy === '' && $old_proxy === 'on' ) {
 			$this->uninstall();
+		}
+	}
+
+	/**
+	 * Reinstalls the Speed Module when the installed copy is older than the bundled one.
+	 *
+	 * @return void
+	 */
+	public function maybe_update_module() {
+		if ( wp_doing_ajax() || ! current_user_can( 'install_plugins' ) ) {
+			return;
+		}
+
+		$settings = Helpers::get_settings();
+
+		if ( empty( $settings['proxy_enabled'] ) ) {
+			return;
+		}
+
+		$installed_file = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
+
+		if ( ! file_exists( $installed_file ) ) {
+			return;
+		}
+
+		$installed_version = get_file_data( $installed_file, [ 'Version' => 'Version' ] )['Version'];
+		$bundled_version   = get_file_data( PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php', [ 'Version' => 'Version' ] )['Version'];
+
+		if ( version_compare( $installed_version, $bundled_version, '<' ) ) {
+			$this->install();
 		}
 	}
 
@@ -141,7 +172,7 @@ class Module {
 		$cache_dir = Helpers::get_proxy_resource( 'cache_dir' );
 		$js_file   = $this->get_filename();
 
-		if ( file_exists( $cache_dir . $js_file . '.js' ) ) {
+		if ( Helpers::is_valid_filename( $js_file ) && file_exists( $cache_dir . $js_file . '.js' ) ) {
 			wp_delete_file( $cache_dir . $js_file . '.js' ); // @codeCoverageIgnore
 		}
 

@@ -152,6 +152,10 @@ class Ajax {
 	 * Returns an array of messages fetched from transients for display by JS.
 	 */
 	public function fetch_messages() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
 		$notice             = get_transient( Messages::NOTICE_TRANSIENT );
 		$error              = get_transient( Messages::ERROR_TRANSIENT );
 		$success            = get_transient( Messages::SUCCESS_TRANSIENT );
@@ -277,6 +281,11 @@ class Ajax {
 				$settings[ $name ] = trim( $value );
 			} else {
 				$settings[ $name ] = $value;
+			}
+
+			// The shared link is used as an iframe source, so only http(s) URLs are stored.
+			if ( $name === 'self_hosted_shared_link' && is_string( $settings[ $name ] ) ) {
+				$settings[ $name ] = esc_url_raw( $settings[ $name ], [ 'http', 'https' ] );
 			}
 
 			// Validate Plugin Token if this is the Plugin Token field.

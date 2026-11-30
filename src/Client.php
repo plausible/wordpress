@@ -417,10 +417,15 @@ class Client {
 
 			$ids[ $key ] = $tracker_configuration->getId();
 
+			if ( ! Helpers::is_valid_filename( $ids[ $key ] ) ) {
+				return '';
+			}
+
 			update_option( 'plausible_analytics_tracker_id', $ids );
 		}
 
-		return $ids[ $key ];
+		// The tracker ID is used as a filename, so anything other than a plain name is rejected.
+		return Helpers::is_valid_filename( $ids[ $key ] ) ? $ids[ $key ] : '';
 	}
 
 	/**

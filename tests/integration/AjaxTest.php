@@ -168,4 +168,63 @@ class AjaxTest extends TestCase {
 		$settings = Helpers::get_settings();
 		$this->assertEquals( 'escaped.com', $settings['domain_name']['default'] );
 	}
+
+	/**
+	 * Test that save_options only stores http(s) URLs as the self-hosted shared link.
+	 */
+	public function testSaveOptionsSanitizesSelfHostedSharedLink() {
+		$values = [
+			'https://plausible.example.com/share/example.com?auth=abc' => 'https://plausible.example.com/share/example.com?auth=abc',
+			'x" onload="alert(1)'                                     => 'http://x%20onload=alert(1)',
+			'javascript:alert(1)'                                     => '',
+		];
+
+		foreach ( $values as $value => $expected ) {
+			$_POST['_nonce']  = wp_create_nonce( 'plausible_analytics_toggle_option' );
+			$_POST['options'] = wp_slash( wp_json_encode( [ [ 'name' => 'self_hosted_shared_link', 'value' => $value ] ] ) );
+
+			try {
+				$this->ajax->save_options();
+			} catch ( \Exception $e ) {
+				// wp_send_json_success() calls die().
+			}
+
+			$this->assertEquals( $expected, Helpers::get_settings()['self_hosted_shared_link'] );
+		}
+	}
+
+	/**
+	 * Test that fetch_messages refuses users without the manage_options capability.
+	 */
+	public function testFetchMessagesNotAllowed() {
+		remove_all_filters( 'user_has_cap' );
+		set_transient( 'plausible_analytics_error', 'Secret error', 5 );
+
+		// Make wp_send_json_error() throw instead of die().
+		$die_handler = function () {
+			return function () {
+				throw new \Exception( 'wp_die' );
+			};
+		};
+
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die_handler );
+
+		ob_start();
+
+		try {
+			$this->ajax->fetch_messages();
+		} catch ( \Exception $e ) {
+			// Expected.
+		} finally {
+			$output = ob_get_clean();
+
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $die_handler );
+			delete_transient( 'plausible_analytics_error' );
+		}
+
+		$this->assertStringNotContainsString( 'Secret error', $output );
+		$this->assertStringContainsString( '"success":false', $output );
+	}
 }
