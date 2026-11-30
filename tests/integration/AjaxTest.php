@@ -177,6 +177,7 @@ class AjaxTest extends TestCase {
 			'https://plausible.example.com/share/example.com?auth=abc' => 'https://plausible.example.com/share/example.com?auth=abc',
 			'x" onload="alert(1)'                                     => 'http://x%20onload=alert(1)',
 			'javascript:alert(1)'                                     => '',
+			'ftp://example.com/share/site?auth=abc'                   => '',
 		];
 
 		foreach ( $values as $value => $expected ) {

@@ -99,7 +99,11 @@ class Module {
 			require_once( ABSPATH . 'wp-admin/includes/file.php' ); // @codeCoverageIgnore
 		}
 
-		WP_Filesystem();
+		if ( ! WP_Filesystem() ) {
+			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
+		}
 
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) {
 			wp_mkdir_p( WPMU_PLUGIN_DIR );
