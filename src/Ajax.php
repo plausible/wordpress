@@ -274,8 +274,9 @@ class Ajax {
 		$posted_keys    = $parsed_options['posted_keys'];
 
 		foreach ( $options as $option ) {
-			$name  = sanitize_text_field( $option['name'] );
-			$value = $this->clean( $option['value'] );
+			$name      = sanitize_text_field( $option['name'] );
+			$value     = $this->clean( $option['value'] );
+			$old_value = $settings[ $name ] ?? null;
 
 			// Clean spaces
 			if ( is_string( $value ) ) {
@@ -326,7 +327,7 @@ class Ajax {
 			}
 
 			// Refresh Tracker ID if Domain Name or Self-Hosted Domain has changed (e.g., after migration from staging to production)
-			if ( $name === 'domain_name' || $name === 'self_hosted_domain' ) {
+			if ( $name === 'domain_name' || ( $name === 'self_hosted_domain' && $settings[ $name ] !== $old_value ) ) {
 				delete_option( 'plausible_analytics_tracker_id' );
 			}
 		}

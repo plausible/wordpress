@@ -50,7 +50,7 @@ class PlausibleProxySpeed {
 	 * Check if the current request is a proxy request.
 	 *
 	 * WordPress serves the route in a rest_route request parameter when present (e.g. with plain permalinks), so that
-	 * route must start with the namespace. Otherwise, the path must be the REST prefix followed by the namespace (e.g.
+	 * route must start with the namespace and the request must be handled by index.php. Otherwise, the path must be the REST prefix followed by the namespace (e.g.
 	 * /wp-json/<namespace>[/...]). This runs before $wp_rewrite exists, so rest_url() can't be used.
 	 *
 	 * @return bool
@@ -62,7 +62,14 @@ class PlausibleProxySpeed {
 			return false;
 		}
 
+		// WordPress only serves rest_route requests through index.php.
+		$is_index = basename( $_SERVER['SCRIPT_NAME'] ?? '' ) === 'index.php';
+
 		if ( isset( $_POST['rest_route'] ) || isset( $_GET['rest_route'] ) ) {
+			if ( ! $is_index ) {
+				return false;
+			}
+
 			$route = $_POST['rest_route'] ?? $_GET['rest_route'];
 
 			return is_string( $route ) && $this->starts_with_namespace( $route, '/' . $namespace );

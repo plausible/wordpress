@@ -67,7 +67,9 @@ class Uninstall {
 			wp_delete_file( $file );
 		}
 
-		if ( is_dir( $cache_dir ) && count( scandir( $cache_dir ) ) === 2 ) {
+		$entries = is_dir( $cache_dir ) ? scandir( $cache_dir ) : false;
+
+		if ( is_array( $entries ) && count( $entries ) === 2 ) {
 			rmdir( $cache_dir );
 		}
 	}

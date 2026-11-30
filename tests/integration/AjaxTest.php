@@ -204,4 +204,31 @@ class AjaxTest extends TestCase {
 
 		$this->assertFalse( get_transient( 'plausible_analytics_error' ) );
 	}
+
+	/**
+	 * Test that saving the Self-Hosted Domain only refreshes the Tracker ID when it has changed.
+	 */
+	public function testSaveSelfHostedDomainKeepsTrackerIdWhenUnchanged() {
+		$save = function ( $domain ) {
+			$_POST['_nonce']  = wp_create_nonce( 'plausible_analytics_toggle_option' );
+			$_POST['options'] = wp_json_encode( [ [ 'name' => 'self_hosted_domain', 'value' => $domain ] ] );
+
+			try {
+				$this->ajax->save_options();
+			} catch ( \Exception $e ) {
+				// wp_send_json_success() calls die().
+			}
+		};
+
+		$save( 'plausible.example.com' );
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => 'pa-test' ] );
+
+		$save( 'plausible.example.com' );
+		$this->assertEquals( [ 'default' => 'pa-test' ], get_option( 'plausible_analytics_tracker_id' ) );
+
+		$save( 'plausible.example.org' );
+		$this->assertFalse( get_option( 'plausible_analytics_tracker_id' ) );
+
+		$save( '' );
+	}
 }

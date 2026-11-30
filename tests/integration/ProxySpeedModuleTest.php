@@ -19,12 +19,20 @@ class ProxySpeedModuleTest extends TestCase {
 	private $request_uri;
 
 	/**
+	 * @var string|null
+	 */
+	private $script_name;
+
+	/**
 	 * @return void
 	 */
 	protected function set_up() {
 		parent::set_up();
 
 		$this->request_uri = $_SERVER['REQUEST_URI'] ?? null;
+		$this->script_name = $_SERVER['SCRIPT_NAME'] ?? null;
+
+		$_SERVER['SCRIPT_NAME'] = '/index.php';
 	}
 
 	/**
@@ -35,6 +43,12 @@ class ProxySpeedModuleTest extends TestCase {
 			unset( $_SERVER['REQUEST_URI'] );
 		} else {
 			$_SERVER['REQUEST_URI'] = $this->request_uri;
+		}
+
+		if ( $this->script_name === null ) {
+			unset( $_SERVER['SCRIPT_NAME'] );
+		} else {
+			$_SERVER['SCRIPT_NAME'] = $this->script_name;
 		}
 
 		unset( $_GET['rest_route'], $_POST['rest_route'] );
@@ -97,6 +111,13 @@ class ProxySpeedModuleTest extends TestCase {
 		$_GET['rest_route'] = '/wp/v2/users';
 		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/wp-json/abc123/v1/event" ) );
 		unset( $_GET['rest_route'] );
+
+		// rest_route is only served through index.php, e.g. not by wp-login.php.
+		$_POST['rest_route']    = '/abc123/v1/event';
+		$_SERVER['SCRIPT_NAME'] = '/wp-login.php';
+		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/wp-login.php?rest_route=/abc123/v1/event" ) );
+		$_SERVER['SCRIPT_NAME'] = '/index.php';
+		unset( $_POST['rest_route'] );
 
 		$_POST['rest_route'] = '/wp/v2/users';
 		$_GET['rest_route']  = '/abc123/v1/event';
