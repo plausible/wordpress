@@ -578,8 +578,10 @@ class Page extends API {
 		/**
 		 * Let's see if current user is allowed to access the Stats page.
 		 */
+		$allowed_roles = Helpers::get_settings()['expand_dashboard_access'] ?? [];
+
 		foreach ( $user_roles as $user_role ) {
-			if ( in_array( $user_role, Helpers::get_settings()['expand_dashboard_access'], true ) ) {
+			if ( is_array( $allowed_roles ) && in_array( $user_role, $allowed_roles, true ) ) {
 				$is_allowed = true;
 
 				break;

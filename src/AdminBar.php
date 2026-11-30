@@ -104,7 +104,7 @@ class AdminBar {
 					/* translators: %s: language domain. */
 					'title' => sprintf(
 						esc_html__( 'View analytics for %s', 'plausible-analytics' ),
-						$language_domain
+						esc_html( $language_domain )
 					),
 					'href'   => $href,
 					'parent' => 'plausible-analytics',

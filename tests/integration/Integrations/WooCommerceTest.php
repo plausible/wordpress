@@ -154,7 +154,7 @@ class WooCommerceTest extends TestCase {
 
 		when( 'wc_get_permalink_structure' )->justReturn( [ 'product_base' => 'product' ] );
 
-		when( 'wc_get_product' )->justReturn( false );
+		when( 'wc_get_product' )->justReturn( $this->createProductStub( 'publish' ) );
 
 		$referers = [
 			''                          => 0,
@@ -213,5 +213,68 @@ class WooCommerceTest extends TestCase {
 
 		remove_filter( 'plausible_analytics_woocommerce_track_direct_add_to_cart', '__return_true' );
 		unset( $_REQUEST['add-to-cart'], $_SERVER['HTTP_REFERER'] );
+	}
+
+	/**
+	 * Direct add to cart requests for products that aren't published aren't tracked.
+	 *
+	 * @return void
+	 */
+	public function testTrackDirectAddToCartRequiresPublishedProduct() {
+		$_REQUEST['add-to-cart'] = '12';
+		$_SERVER['HTTP_REFERER'] = home_url( '/shop/' );
+
+		when( 'wc_get_permalink_structure' )->justReturn( [ 'product_base' => 'product' ] );
+
+		foreach ( [ 'publish' => 1, 'draft' => 0, 'private' => 0 ] as $status => $expected ) {
+			when( 'wc_get_product' )->justReturn( $this->createProductStub( $status ) );
+
+			$class = $this->getMockBuilder( WooCommerce::class )
+			              ->onlyMethods( [ 'track_add_to_cart' ] )
+			              ->setConstructorArgs( [ false ] )
+			              ->getMock();
+			$class->expects( $this->exactly( $expected ) )->method( 'track_add_to_cart' );
+
+			$class->track_direct_add_to_cart();
+		}
+
+		when( 'wc_get_product' )->justReturn( false );
+
+		$class = $this->getMockBuilder( WooCommerce::class )
+		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->setConstructorArgs( [ false ] )
+		              ->getMock();
+		$class->expects( $this->never() )->method( 'track_add_to_cart' );
+
+		$class->track_direct_add_to_cart();
+
+		unset( $_REQUEST['add-to-cart'], $_SERVER['HTTP_REFERER'] );
+	}
+
+	/**
+	 * Creates a product post with the given status and an object with the product methods the integration uses.
+	 *
+	 * @param string $status
+	 *
+	 * @return object
+	 */
+	private function createProductStub( $status ) {
+		$product_id = wp_insert_post( [ 'post_title' => 'Test Product', 'post_type' => 'product', 'post_status' => $status ] );
+
+		return new class( $product_id ) {
+			private $id;
+
+			public function __construct( $id ) {
+				$this->id = $id;
+			}
+
+			public function get_id() {
+				return $this->id;
+			}
+
+			public function get_parent_id() {
+				return 0;
+			}
+		};
 	}
 }

@@ -69,6 +69,13 @@ class FormSubmitTest extends TestCase {
 		$class->maybe_track_submission( $result, [] );
 		wp_delete_post( $post_id, true );
 
+		// Form inside a post that isn't publicly viewable falls back to the referer.
+		$post_id                        = wp_insert_post( [ 'post_title' => 'Secret', 'post_name' => 'secret', 'post_status' => 'private' ] );
+		$_POST['_wpcf7_container_post'] = (string) $post_id;
+		$_SERVER['HTTP_REFERER']        = home_url( '/contact/' );
+		$class->maybe_track_submission( $result, [] );
+		wp_delete_post( $post_id, true );
+
 		// Form outside the loop, e.g. in a widget.
 		$_POST['_wpcf7_container_post'] = '0';
 		$_SERVER['HTTP_REFERER']        = home_url( '/about/team/' );
@@ -84,6 +91,6 @@ class FormSubmitTest extends TestCase {
 		unset( $_POST['_wpcf7_container_post'], $_SERVER['HTTP_REFERER'] );
 		$class->maybe_track_submission( $result, [] );
 
-		$this->assertEquals( [ '/contact/', '/about/team/', '/about/team/' ], $this->sent );
+		$this->assertEquals( [ '/contact/', '/contact/', '/about/team/', '/about/team/' ], $this->sent );
 	}
 }

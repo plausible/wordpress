@@ -161,7 +161,8 @@ class Assets {
 				$data = wp_json_encode(
 					[
 						'props' => $props,
-					]
+					],
+					JSON_HEX_TAG
 				);
 
 				$script = "plausible('WP Query Parameters', $data );";
@@ -194,7 +195,8 @@ class Assets {
 						'result_count'  => $wp_query->found_posts,
 						'search_source' => $search_source,
 					],
-				]
+				],
+				JSON_HEX_TAG
 			);
 			$script        = "plausible('WP Search Queries', $data );";
 

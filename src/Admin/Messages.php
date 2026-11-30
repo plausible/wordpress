@@ -13,6 +13,7 @@ namespace Plausible\Analytics\WP\Admin;
  * This class provides an alternative to the JS/Client approach to display error/notice messages in the Admin interface.
  */
 class Messages {
+	// Error, notice and success messages are sanitized with wp_kses_post(), because they're rendered as HTML.
 	const ERROR_TRANSIENT      = 'plausible_analytics_error';
 
 	const NOTICE_TRANSIENT     = 'plausible_analytics_notice';
@@ -30,7 +31,7 @@ class Messages {
 	 * @return void
 	 */
 	public static function set_success( $message, $expiration = 5 ) {
-		set_transient( self::SUCCESS_TRANSIENT, $message, $expiration );
+		set_transient( self::SUCCESS_TRANSIENT, wp_kses_post( $message ), $expiration );
 	}
 
 	/**
@@ -42,7 +43,7 @@ class Messages {
 	 * @return void
 	 */
 	public static function set_error( $message, $expiration = 5 ) {
-		set_transient( self::ERROR_TRANSIENT, $message, $expiration );
+		set_transient( self::ERROR_TRANSIENT, wp_kses_post( $message ), $expiration );
 	}
 
 	/**
@@ -54,7 +55,7 @@ class Messages {
 	 * @return void
 	 */
 	public static function set_notice( $message, $expiration = 5 ) {
-		set_transient( self::NOTICE_TRANSIENT, $message, $expiration );
+		set_transient( self::NOTICE_TRANSIENT, wp_kses_post( $message ), $expiration );
 	}
 
 	/**

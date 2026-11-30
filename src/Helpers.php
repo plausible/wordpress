@@ -568,7 +568,8 @@ class Helpers {
 		/**
 		 * If the Avoid Ad Blockers option is enabled, return URL pointing to the local file.
 		 */
-		if ( $local && static::proxy_enabled() ) {
+		// The local file is only used when the proxy is enabled in the settings, not when it's forced by ?plausible_proxy.
+		if ( $local && ! empty( static::get_settings()['proxy_enabled'] ) ) {
 			/**
 			 * The local file may not exist (yet), e.g. right after moving the site to another host without its uploads.
 			 * Load the script from Plausible Analytics until the cron has downloaded it, instead of from a URL that 404s.

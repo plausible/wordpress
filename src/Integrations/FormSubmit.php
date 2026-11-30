@@ -98,7 +98,7 @@ class FormSubmit {
 
 	/**
 	 * Returns the path of the page containing the CF7 form. Falls back to the referer when the form isn't rendered inside
-	 * a post (e.g. in a widget), where CF7 sends 0 as the container post.
+	 * a publicly viewable post (e.g. in a widget), where CF7 sends 0 as the container post.
 	 *
 	 * @return string Empty if the path can't be determined.
 	 */
@@ -106,7 +106,7 @@ class FormSubmit {
 		$post_id = absint( $_POST['_wpcf7_container_post'] ?? 0 );
 		$post    = $post_id ? get_post( $post_id ) : null;
 
-		if ( $post ) {
+		if ( $post && is_post_publicly_viewable( $post ) ) {
 			return '/' . $post->post_name . '/';
 		}
 

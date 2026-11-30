@@ -168,4 +168,40 @@ class AjaxTest extends TestCase {
 		$settings = Helpers::get_settings();
 		$this->assertEquals( 'escaped.com', $settings['domain_name']['default'] );
 	}
+
+	/**
+	 * Test that a denied request by a user without the manage_options capability doesn't set an admin error message.
+	 */
+	public function testDeniedRequestDoesntSetAdminMessage() {
+		remove_all_filters( 'user_has_cap' );
+		delete_transient( 'plausible_analytics_error' );
+
+		$_POST['_nonce']  = 'invalid';
+		$_POST['options'] = wp_json_encode( [ [ 'name' => 'domain_name', 'value' => 'example.com' ] ] );
+
+		// Make wp_send_json_error() throw instead of die().
+		$die_handler = function () {
+			return function () {
+				throw new \Exception( 'wp_die' );
+			};
+		};
+
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die_handler );
+
+		ob_start();
+
+		try {
+			$this->ajax->save_options();
+		} catch ( \Exception $e ) {
+			// Expected.
+		} finally {
+			ob_end_clean();
+
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $die_handler );
+		}
+
+		$this->assertFalse( get_transient( 'plausible_analytics_error' ) );
+	}
 }

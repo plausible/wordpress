@@ -25,9 +25,51 @@ class Uninstall {
 	 * @return void
 	 */
 	public function run() {
-		$this->delete_options();
-		$this->delete_transients();
+		if ( is_multisite() ) {
+			foreach ( get_sites( [ 'fields' => 'ids', 'number' => 0 ] ) as $site_id ) {
+				switch_to_blog( $site_id );
+
+				$this->delete_cache_dir();
+				$this->delete_options();
+				$this->delete_transients();
+
+				restore_current_blog();
+			}
+		} else {
+			$this->delete_cache_dir();
+			$this->delete_options();
+			$this->delete_transients();
+		}
+
 		$this->delete_proxy_speed_module();
+	}
+
+	/**
+	 * Delete the proxy's cached JS files and their directory in the uploads directory.
+	 *
+	 * @return void
+	 */
+	private function delete_cache_dir() {
+		$resources = get_option( 'plausible_analytics_proxy_resources' );
+		$folder    = '';
+
+		if ( is_array( $resources ) ) {
+			$folder = $resources['cache_folder'] ?? basename( untrailingslashit( $resources['cache_dir'] ?? '' ) );
+		}
+
+		if ( ! is_string( $folder ) || ! preg_match( '/^[A-Za-z0-9_-]+$/', $folder ) ) {
+			return;
+		}
+
+		$cache_dir = trailingslashit( wp_get_upload_dir()['basedir'] ) . $folder;
+
+		foreach ( glob( $cache_dir . '/*.js' ) ?: [] as $file ) {
+			wp_delete_file( $file );
+		}
+
+		if ( is_dir( $cache_dir ) && count( scandir( $cache_dir ) ) === 2 ) {
+			rmdir( $cache_dir );
+		}
 	}
 
 	/**
@@ -41,6 +83,11 @@ class Uninstall {
 		delete_option( 'plausible_analytics_proxy_resources' );
 		delete_option( 'plausible_analytics_created_mu_plugins_dir' );
 		delete_option( 'plausible_analytics_proxy_speed_module_installed' );
+		delete_option( 'plausible_analytics_tracker_id' );
+		delete_option( 'plausible_analytics_api_token_caps' );
+		delete_option( 'plausible_analytics_wizard_done' );
+		delete_option( 'plausible_analytics_multilang_notice_dismissed' );
+		delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
 	}
 
 	/**
@@ -51,6 +98,8 @@ class Uninstall {
 	private function delete_transients() {
 		delete_transient( 'plausible_analytics_notice_dismissed' );
 		delete_transient( 'plausible_analytics_notice' );
+		delete_transient( 'plausible_analytics_valid_token' );
+		delete_transient( 'plausible_analytics_js_download_attempt' );
 	}
 
 	/**
