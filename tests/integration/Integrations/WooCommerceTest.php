@@ -144,4 +144,60 @@ class WooCommerceTest extends TestCase {
 		( new WooCommerce( false ) )->track_entered_checkout();
 		$this->assertEquals( '', ob_get_clean() );
 	}
+
+	/**
+	 * @see WooCommerce::track_direct_add_to_cart()
+	 * @return void
+	 */
+	public function testTrackDirectAddToCartRequiresReferrerFromThisSite() {
+		$_REQUEST['add-to-cart'] = '12';
+
+		when( 'wc_get_permalink_structure' )->justReturn( [ 'product_base' => 'product' ] );
+
+		when( 'wc_get_product' )->justReturn( false );
+
+		$referers = [
+			''                          => 0,
+			'https://crawler.test/shop/' => 0,
+			home_url( '/shop/' )        => 1,
+		];
+
+		foreach ( $referers as $referer => $expected ) {
+			$_SERVER['HTTP_REFERER'] = $referer;
+
+			$class = $this->getMockBuilder( WooCommerce::class )
+			              ->onlyMethods( [ 'track_add_to_cart' ] )
+			              ->setConstructorArgs( [ false ] )
+			              ->getMock();
+			$class->expects( $this->exactly( $expected ) )->method( 'track_add_to_cart' );
+
+			$class->track_direct_add_to_cart();
+		}
+
+		$_SERVER['HTTP_REFERER'] = '';
+		$_GET['utm_source']      = 'newsletter';
+
+		$class = $this->getMockBuilder( WooCommerce::class )
+		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->setConstructorArgs( [ false ] )
+		              ->getMock();
+		$class->expects( $this->once() )->method( 'track_add_to_cart' );
+
+		$class->track_direct_add_to_cart();
+
+		unset( $_GET['utm_source'] );
+
+		add_filter( 'plausible_analytics_woocommerce_track_direct_add_to_cart', '__return_true' );
+
+		$class = $this->getMockBuilder( WooCommerce::class )
+		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->setConstructorArgs( [ false ] )
+		              ->getMock();
+		$class->expects( $this->once() )->method( 'track_add_to_cart' );
+
+		$class->track_direct_add_to_cart();
+
+		remove_filter( 'plausible_analytics_woocommerce_track_direct_add_to_cart', '__return_true' );
+		unset( $_REQUEST['add-to-cart'], $_SERVER['HTTP_REFERER'] );
+	}
 }

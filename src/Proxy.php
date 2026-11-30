@@ -402,7 +402,7 @@ class Proxy {
 	 *
 	 * @return bool
 	 */
-	private function is_allowed_host( $url ) {
+	public function is_allowed_host( $url ) {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
 
 		if ( ! $host ) {
