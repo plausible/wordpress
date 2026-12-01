@@ -29,6 +29,7 @@ class Module {
 	 * @return void
 	 */
 	private function init() {
+		add_action( 'admin_init', [ $this, 'maybe_update_module' ] );
 		add_action( 'update_option_plausible_analytics_settings', [ $this, 'maybe_install_module' ], 9, 2 );
 		add_filter( 'pre_update_option_plausible_analytics_settings', [ $this, 'maybe_enable_proxy' ], 10, 2 );
 	}
@@ -54,6 +55,41 @@ class Module {
 	}
 
 	/**
+	 * Reinstalls the Speed Module when the installed copy is older than the bundled one.
+	 *
+	 * @return void
+	 */
+	public function maybe_update_module() {
+		if ( wp_doing_ajax() || ! current_user_can( 'install_plugins' ) ) {
+			return;
+		}
+
+		$settings = Helpers::get_settings();
+
+		if ( empty( $settings['proxy_enabled'] ) ) {
+			return;
+		}
+
+		$installed_file = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
+
+		if ( ! file_exists( $installed_file ) ) {
+			// Retries an update whose replacement failed after the old module was already removed.
+			if ( get_option( 'plausible_analytics_proxy_speed_module_pending' ) ) {
+				$this->install();
+			}
+
+			return;
+		}
+
+		$installed_version = get_file_data( $installed_file, [ 'Version' => 'Version' ] )['Version'];
+		$bundled_version   = get_file_data( PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php', [ 'Version' => 'Version' ] )['Version'];
+
+		if ( version_compare( $installed_version, $bundled_version, '<' ) ) {
+			$this->install();
+		}
+	}
+
+	/**
 	 * Takes care of installing the M(ust)U(se) plugin when the Proxy is enabled.
 	 *
 	 * @return void.
@@ -68,7 +104,11 @@ class Module {
 			require_once( ABSPATH . 'wp-admin/includes/file.php' ); // @codeCoverageIgnore
 		}
 
-		WP_Filesystem();
+		if ( ! WP_Filesystem() ) {
+			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
+		}
 
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) {
 			wp_mkdir_p( WPMU_PLUGIN_DIR );
@@ -77,15 +117,57 @@ class Module {
 
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) {
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
 		}
 
-		$results = copy_dir( PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin', WPMU_PLUGIN_DIR );
+		global $wp_filesystem;
 
-		if ( is_wp_error( $results ) ) {
+		$source = PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php';
+		$target = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
+		$temp   = $target . '.' . wp_generate_password( 12, false ) . '.tmp';
+
+		// Copies to a unique file name WordPress doesn't load and only replaces the module once the copy is complete.
+		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) ) {
+			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
 		}
 
+		// Some transports delete the old module before renaming, so this stays set until the replacement succeeds.
+		update_option( 'plausible_analytics_proxy_speed_module_pending', true, false );
+
+		if ( ! $this->replace_file( $temp, $target ) ) {
+			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
+			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
+		}
+
+		// Makes PHP load the new module, also when OPcache doesn't check file timestamps.
+		wp_opcache_invalidate( $target, true );
+		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		add_option( 'plausible_analytics_proxy_speed_module_installed', true );
+	}
+
+	/**
+	 * Moves $temp over $target by renaming it, so $target is never a partially written file.
+	 *
+	 * @param string $temp
+	 * @param string $target
+	 *
+	 * @return bool
+	 */
+	private function replace_file( $temp, $target ) {
+		global $wp_filesystem;
+
+		// The direct transport's move() falls back to copying, so rename() is used instead.
+		if ( $wp_filesystem->method === 'direct' ) {
+			return @rename( $temp, $target );
+		}
+
+		return $wp_filesystem->move( $temp, $target, true ); // @codeCoverageIgnore
 	}
 
 	/**
@@ -141,7 +223,7 @@ class Module {
 		$cache_dir = Helpers::get_proxy_resource( 'cache_dir' );
 		$js_file   = $this->get_filename();
 
-		if ( file_exists( $cache_dir . $js_file . '.js' ) ) {
+		if ( Helpers::is_valid_filename( $js_file ) && file_exists( $cache_dir . $js_file . '.js' ) ) {
 			wp_delete_file( $cache_dir . $js_file . '.js' ); // @codeCoverageIgnore
 		}
 
@@ -154,6 +236,7 @@ class Module {
 		 */
 		delete_option( 'plausible_analytics_created_mu_plugins_dir' );
 		delete_option( 'plausible_analytics_proxy_speed_module_installed' );
+		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		delete_option( 'plausible_analytics_proxy_resources' );
 	}
 

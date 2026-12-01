@@ -714,6 +714,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			let messages = plausible.fetchMessages();
 
 			messages.then(function (messages) {
+				if (!messages) {
+					return;
+				}
+
 				if (messages.error !== false) {
 					plausible.showMessage(messages.error, 'error');
 				} else if (messages.notice !== false) {
