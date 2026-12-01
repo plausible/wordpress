@@ -26,7 +26,8 @@ window.fetch = (...args) => {
 
 	// Only same-origin requests (i.e. the WooCommerce Store API) get the current page's URL.
 	try {
-		let url = new URL(resource instanceof Request ? resource.url : String(resource), document.baseURI);
+		// Reads .url instead of using instanceof, so Request objects from other frames are recognised too.
+		let url = new URL(resource !== null && typeof resource === 'object' && typeof resource.url === 'string' ? resource.url : String(resource), document.baseURI);
 
 		if (url.origin !== window.location.origin) {
 			return originalFetch(resource, config);
