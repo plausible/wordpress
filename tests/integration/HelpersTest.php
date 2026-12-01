@@ -248,6 +248,7 @@ class HelpersTest extends TestCase {
 		$this->assertFalse( Helpers::is_valid_filename( '../jquery.min' ) );
 		$this->assertFalse( Helpers::is_valid_filename( 'dir/file' ) );
 		$this->assertFalse( Helpers::is_valid_filename( 'file.js' ) );
+		$this->assertFalse( Helpers::is_valid_filename( "pa-abc\n" ) );
 		$this->assertFalse( Helpers::is_valid_filename( [ 'pa-test' ] ) );
 	}
 

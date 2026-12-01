@@ -128,5 +128,6 @@ class ModuleTest extends TestCase {
 		$bundled_version = get_file_data( PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php', [ 'Version' => 'Version' ] )['Version'];
 
 		$this->assertEquals( $bundled_version, get_file_data( $installed_file, [ 'Version' => 'Version' ] )['Version'] );
+		$this->assertFileDoesNotExist( $installed_file . '.tmp' );
 	}
 }

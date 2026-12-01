@@ -112,12 +112,22 @@ class Module {
 
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) {
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
 		}
 
-		$results = copy_dir( PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin', WPMU_PLUGIN_DIR );
+		global $wp_filesystem;
 
-		if ( is_wp_error( $results ) ) {
+		$source = PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php';
+		$target = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
+		$temp   = $target . '.tmp';
+
+		// Copies to a file name WordPress doesn't load and only replaces the module once the copy is complete.
+		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) || ! $wp_filesystem->move( $temp, $target, true ) ) {
+			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
 		}
 
 		add_option( 'plausible_analytics_proxy_speed_module_installed', true );

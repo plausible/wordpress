@@ -524,7 +524,7 @@ class Helpers {
 	 * @return bool
 	 */
 	public static function is_valid_filename( $filename ) {
-		return is_string( $filename ) && preg_match( '/^[A-Za-z0-9_-]+$/', $filename ) === 1;
+		return is_string( $filename ) && preg_match( '/^[A-Za-z0-9_-]+\z/', $filename ) === 1;
 	}
 
 	/**
