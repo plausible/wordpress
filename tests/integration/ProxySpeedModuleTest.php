@@ -143,6 +143,11 @@ class ProxySpeedModuleTest extends TestCase {
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
 		unset( $_POST['rest_route'] );
 
+		// A path that only looks like a proxy route but runs another script (e.g. normalized by Nginx).
+		$_SERVER['SCRIPT_NAME'] = '/wp-login.php';
+		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/wp-json/abc123/../../wp-login.php" ) );
+		$_SERVER['SCRIPT_NAME'] = '/index.php';
+
 		// Admin screens are never proxy requests.
 		$_GET['rest_route']     = '/abc123/v1/event';
 		$_SERVER['SCRIPT_NAME'] = '/wp-admin/index.php';
