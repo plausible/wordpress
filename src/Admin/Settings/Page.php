@@ -650,7 +650,7 @@ class Page extends API {
 		}
 
 		$has_access             = false;
-		$user_roles_have_access = ! empty( $settings['expand_dashboard_access'] ) ? array_merge( [ 'administrator' ], $settings['expand_dashboard_access'] ) : [ 'administrator' ];
+		$user_roles_have_access = ! empty( $settings['expand_dashboard_access'] ) && is_array( $settings['expand_dashboard_access'] ) ? array_merge( [ 'administrator' ], $settings['expand_dashboard_access'] ) : [ 'administrator' ];
 
 		foreach ( $current_user->roles as $role ) {
 			if ( in_array( $role, $user_roles_have_access, true ) ) {

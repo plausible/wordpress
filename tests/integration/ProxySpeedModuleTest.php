@@ -33,6 +33,30 @@ class ProxySpeedModuleTest extends TestCase {
 		$this->script_name = $_SERVER['SCRIPT_NAME'] ?? null;
 
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
+
+		// Another test may define WP_ADMIN, and is_admin() checks the current screen first.
+		$this->setInAdmin( false );
+	}
+
+	/**
+	 * Makes is_admin() return $in_admin.
+	 *
+	 * @param bool $in_admin
+	 *
+	 * @return void
+	 */
+	private function setInAdmin( $in_admin ) {
+		$GLOBALS['current_screen'] = new class( $in_admin ) {
+			private $in_admin;
+
+			public function __construct( $in_admin ) {
+				$this->in_admin = $in_admin;
+			}
+
+			public function in_admin() {
+				return $this->in_admin;
+			}
+		};
 	}
 
 	/**
@@ -51,7 +75,7 @@ class ProxySpeedModuleTest extends TestCase {
 			$_SERVER['SCRIPT_NAME'] = $this->script_name;
 		}
 
-		unset( $_GET['rest_route'], $_POST['rest_route'] );
+		unset( $_GET['rest_route'], $_POST['rest_route'], $GLOBALS['current_screen'] );
 		delete_option( 'plausible_analytics_proxy_resources' );
 
 		parent::tear_down();
@@ -119,6 +143,15 @@ class ProxySpeedModuleTest extends TestCase {
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
 		unset( $_POST['rest_route'] );
 
+		// Admin screens are never proxy requests.
+		$_GET['rest_route']     = '/abc123/v1/event';
+		$_SERVER['SCRIPT_NAME'] = '/wp-admin/index.php';
+		$this->setInAdmin( true );
+		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/wp-admin/index.php?rest_route=/abc123/v1/event" ) );
+		$this->setInAdmin( false );
+		$_SERVER['SCRIPT_NAME'] = '/index.php';
+		unset( $_GET['rest_route'] );
+
 		$_POST['rest_route'] = '/wp/v2/users';
 		$_GET['rest_route']  = '/abc123/v1/event';
 		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/" ) );
@@ -126,5 +159,13 @@ class ProxySpeedModuleTest extends TestCase {
 
 		// Plugins are left alone while Plausible Analytics isn't active.
 		$this->assertEquals( [ 'two-factor/two-factor.php' ], $this->filterForRequest( "$home_path/wp-json/abc123/v1/event", [ 'two-factor/two-factor.php' ] ) );
+
+		// A network-active Plausible Analytics is loaded separately, so all site plugins are skipped.
+		$network_active = function () {
+			return [ 'plausible-analytics/plausible-analytics.php' => time() ];
+		};
+		add_filter( 'pre_site_option_active_sitewide_plugins', $network_active );
+		$this->assertEquals( [], $this->filterForRequest( "$home_path/wp-json/abc123/v1/event", [ 'two-factor/two-factor.php' ] ) );
+		remove_filter( 'pre_site_option_active_sitewide_plugins', $network_active );
 	}
 }

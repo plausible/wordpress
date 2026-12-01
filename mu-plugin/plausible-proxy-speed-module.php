@@ -58,7 +58,8 @@ class PlausibleProxySpeed {
 	private function is_proxy_request() {
 		$namespace = trim( get_option( 'plausible_analytics_proxy_resources' )['namespace'] ?? '', '/' );
 
-		if ( ! $namespace ) {
+		// Admin screens (e.g. /wp-admin/index.php) are never proxy requests.
+		if ( ! $namespace || is_admin() ) {
 			return false;
 		}
 
@@ -125,8 +126,17 @@ class PlausibleProxySpeed {
 			return $active_plugins;
 		}
 
-		// Leave the plugin list alone while Plausible Analytics itself isn't active.
+		// Leave the plugin list alone while Plausible Analytics itself isn't active on this site or network-wide.
+		$network_plugins  = get_site_option( 'active_sitewide_plugins' );
 		$plausible_active = false;
+
+		foreach ( is_array( $network_plugins ) ? array_keys( $network_plugins ) : [] as $plugin ) {
+			if ( basename( $plugin ) === 'plausible-analytics.php' ) {
+				$plausible_active = true;
+
+				break;
+			}
+		}
 
 		foreach ( $active_plugins as $plugin ) {
 			if ( basename( $plugin ) === 'plausible-analytics.php' ) {
