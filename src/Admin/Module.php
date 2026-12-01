@@ -145,6 +145,8 @@ class Module {
 			return; // @codeCoverageIgnore
 		}
 
+		// Makes PHP load the new module, also when OPcache doesn't check file timestamps.
+		wp_opcache_invalidate( $target, true );
 		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		add_option( 'plausible_analytics_proxy_speed_module_installed', true );
 	}
