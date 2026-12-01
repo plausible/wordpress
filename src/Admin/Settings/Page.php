@@ -698,7 +698,7 @@ class Page extends API {
 			?>
 			<div id="plausible-analytics-stats">
 				<iframe plausible-embed=""
-						src="<?php echo "{$shared_link}&embed=true&theme=light&background=transparent"; ?>"
+						src="<?php echo esc_url( "{$shared_link}&embed=true&theme=light&background=transparent", [ 'http', 'https' ] ); ?>"
 						loading="lazy" style="border: 0; width: 100%; height: 1750px; "></iframe>
 				<script async src="<?php echo $hosted_domain; ?>/js/embed.host.js"></script>
 				<script>

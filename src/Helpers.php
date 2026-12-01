@@ -509,11 +509,22 @@ class Helpers {
 	public static function get_js_path() {
 		$filename = static::get_filename();
 
-		if ( empty( $filename ) ) {
+		if ( ! static::is_valid_filename( $filename ) ) {
 			return ''; // @codeCoverageIgnore
 		}
 
 		return static::get_proxy_resource( 'cache_dir' ) . $filename . '.js';
+	}
+
+	/**
+	 * Checks whether a filename (without file extension) only contains letters, digits, dashes and underscores.
+	 *
+	 * @param mixed $filename
+	 *
+	 * @return bool
+	 */
+	public static function is_valid_filename( $filename ) {
+		return is_string( $filename ) && preg_match( '/^[A-Za-z0-9_-]+\z/', $filename ) === 1;
 	}
 
 	/**

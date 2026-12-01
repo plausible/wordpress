@@ -79,4 +79,19 @@ class ClientTest extends TestCase {
 		$this->assertArrayHasKey( $token1, $cached );
 		$this->assertArrayHasKey( $token2, $cached );
 	}
+
+	/**
+	 * @see Client::get_tracker_id()
+	 */
+	public function test_get_tracker_id_rejects_unsafe_names() {
+		$client = new Client( 'plausible-plugin-token' );
+
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => 'pa-abc_123' ] );
+		$this->assertEquals( 'pa-abc_123', $client->get_tracker_id() );
+
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => '../../../wp-includes/js/jquery/jquery.min' ] );
+		$this->assertEquals( '', $client->get_tracker_id() );
+
+		delete_option( 'plausible_analytics_tracker_id' );
+	}
 }

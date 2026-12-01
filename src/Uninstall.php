@@ -85,6 +85,7 @@ class Uninstall {
 		delete_option( 'plausible_analytics_proxy_resources' );
 		delete_option( 'plausible_analytics_created_mu_plugins_dir' );
 		delete_option( 'plausible_analytics_proxy_speed_module_installed' );
+		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		delete_option( 'plausible_analytics_tracker_id' );
 		delete_option( 'plausible_analytics_api_token_caps' );
 		delete_option( 'plausible_analytics_wizard_done' );
