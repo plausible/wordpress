@@ -73,6 +73,11 @@ class Module {
 		$installed_file = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
 
 		if ( ! file_exists( $installed_file ) ) {
+			// Retries an update whose replacement failed after the old module was already removed.
+			if ( get_option( 'plausible_analytics_proxy_speed_module_pending' ) ) {
+				$this->install();
+			}
+
 			return;
 		}
 
@@ -123,13 +128,24 @@ class Module {
 		$temp   = $target . '.' . wp_generate_password( 12, false ) . '.tmp';
 
 		// Copies to a unique file name WordPress doesn't load and only replaces the module once the copy is complete.
-		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) || ! $this->replace_file( $temp, $target ) ) {
+		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) ) {
 			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
 
 			return; // @codeCoverageIgnore
 		}
 
+		// Some transports delete the old module before renaming, so this stays set until the replacement succeeds.
+		update_option( 'plausible_analytics_proxy_speed_module_pending', true, false );
+
+		if ( ! $this->replace_file( $temp, $target ) ) {
+			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
+			$this->show_module_not_installed_error(); // @codeCoverageIgnore
+
+			return; // @codeCoverageIgnore
+		}
+
+		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		add_option( 'plausible_analytics_proxy_speed_module_installed', true );
 	}
 
@@ -218,6 +234,7 @@ class Module {
 		 */
 		delete_option( 'plausible_analytics_created_mu_plugins_dir' );
 		delete_option( 'plausible_analytics_proxy_speed_module_installed' );
+		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		delete_option( 'plausible_analytics_proxy_resources' );
 	}
 
