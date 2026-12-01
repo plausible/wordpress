@@ -120,10 +120,10 @@ class Module {
 
 		$source = PLAUSIBLE_ANALYTICS_PLUGIN_DIR . 'mu-plugin/plausible-proxy-speed-module.php';
 		$target = WPMU_PLUGIN_DIR . '/plausible-proxy-speed-module.php';
-		$temp   = $target . '.tmp';
+		$temp   = $target . '.' . wp_generate_password( 12, false ) . '.tmp';
 
-		// Copies to a file name WordPress doesn't load and only replaces the module once the copy is complete.
-		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) || ! $wp_filesystem->move( $temp, $target, true ) ) {
+		// Copies to a unique file name WordPress doesn't load and only replaces the module once the copy is complete.
+		if ( ! $wp_filesystem->copy( $source, $temp, true ) || (int) $wp_filesystem->size( $temp ) !== filesize( $source ) || ! $this->replace_file( $temp, $target ) ) {
 			$wp_filesystem->delete( $temp ); // @codeCoverageIgnore
 			$this->show_module_not_installed_error(); // @codeCoverageIgnore
 
@@ -131,6 +131,25 @@ class Module {
 		}
 
 		add_option( 'plausible_analytics_proxy_speed_module_installed', true );
+	}
+
+	/**
+	 * Moves $temp over $target by renaming it, so $target is never a partially written file.
+	 *
+	 * @param string $temp
+	 * @param string $target
+	 *
+	 * @return bool
+	 */
+	private function replace_file( $temp, $target ) {
+		global $wp_filesystem;
+
+		// The direct transport's move() falls back to copying, so rename() is used instead.
+		if ( $wp_filesystem->method === 'direct' ) {
+			return @rename( $temp, $target );
+		}
+
+		return $wp_filesystem->move( $temp, $target, true ); // @codeCoverageIgnore
 	}
 
 	/**
