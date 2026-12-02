@@ -114,6 +114,7 @@ class ProxySpeedModuleTest extends TestCase {
 	 */
 	public function testFilterActivePlugins() {
 		update_option( 'plausible_analytics_proxy_resources', [ 'namespace' => 'abc123', 'cache_folder' => 'def456' ] );
+		update_option( 'permalink_structure', '/%postname%/' );
 
 		$home_path = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
 		$only_us   = [ 'plausible-analytics/plausible-analytics.php' ];
@@ -142,6 +143,14 @@ class ProxySpeedModuleTest extends TestCase {
 		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/wp-login.php?rest_route=/abc123/v1/event" ) );
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
 		unset( $_POST['rest_route'] );
+
+		// Plain permalinks only serve REST requests through rest_route, so the path is a regular page request.
+		update_option( 'permalink_structure', '' );
+		$this->assertEquals( $this->active_plugins, $this->filterForRequest( "$home_path/index.php/wp-json/abc123/v1/event?page_id=123" ) );
+		$_GET['rest_route'] = '/abc123/v1/event';
+		$this->assertEquals( $only_us, $this->filterForRequest( "$home_path/" ) );
+		unset( $_GET['rest_route'] );
+		update_option( 'permalink_structure', '/%postname%/' );
 
 		// A path that only looks like a proxy route but runs another script (e.g. normalized by Nginx).
 		$_SERVER['SCRIPT_NAME'] = '/wp-login.php';
