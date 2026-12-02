@@ -24,6 +24,11 @@ class ProxySpeedModuleTest extends TestCase {
 	private $script_name;
 
 	/**
+	 * @var string
+	 */
+	private $permalink_structure;
+
+	/**
 	 * @return void
 	 */
 	protected function set_up() {
@@ -31,6 +36,8 @@ class ProxySpeedModuleTest extends TestCase {
 
 		$this->request_uri = $_SERVER['REQUEST_URI'] ?? null;
 		$this->script_name = $_SERVER['SCRIPT_NAME'] ?? null;
+
+		$this->permalink_structure = get_option( 'permalink_structure' );
 
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
 
@@ -77,6 +84,7 @@ class ProxySpeedModuleTest extends TestCase {
 
 		unset( $_GET['rest_route'], $_POST['rest_route'], $GLOBALS['current_screen'] );
 		delete_option( 'plausible_analytics_proxy_resources' );
+		update_option( 'permalink_structure', $this->permalink_structure );
 
 		parent::tear_down();
 	}
