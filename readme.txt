@@ -286,7 +286,7 @@ Please make sure you make a backup of your database before updating any version 
 * Improved: hardened WooCommerce direct add to cart tracking.
 * Improved: general security hardening of settings, admin messages and the proxy's speed module.
 * Improved: further security hardening.
-* Fixed: the proxy's speed module didn't speed up proxy requests.
+* Fixed: the proxy's speed module wasn't effective in some cases.
 
 = 2.6.4 =
 * Improved: the proxy now also forwards the visitor's Accept-Language and User-Agent Client Hints (Sec-CH-UA*) headers to Plausible Analytics, so its bot detection works for proxied requests, too.
