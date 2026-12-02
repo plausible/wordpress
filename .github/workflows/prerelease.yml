@@ -41,4 +41,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" "$GITHUB_WORKSPACE/plausible-analytics.zip" --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" "$GITHUB_WORKSPACE/plausible-analytics.zip" --repo "$GITHUB_REPOSITORY"
