@@ -4,7 +4,7 @@
  * Description: Speeds up Plausible Analytics' proxy for avoiding ad blockers.
  * Plugin URI: https://plausible.io
  * Author: Plausible HQ
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author URI: https://plausible.io
  *
  * Text Domain: plausible-analytics
@@ -49,16 +49,34 @@ class PlausibleProxySpeed {
 	/**
 	 * Check if the current request is a proxy request.
 	 *
-	 * The namespace must appear as a path segment under the REST prefix
-	 * (e.g. /wp-json/<namespace>[/...]). Substring matches in query
-	 * strings, fragments, or unrelated path segments are rejected.
+	 * The request must be handled by index.php. WordPress serves the route in a rest_route request parameter when
+	 * present (e.g. with plain permalinks), so that route must start with the namespace. Otherwise, pretty permalinks must
+	 * be enabled and the path must be the REST prefix followed by the namespace (e.g. /wp-json/<namespace>[/...]). This runs before $wp_rewrite exists, so
+	 * rest_url() can't be used.
 	 *
 	 * @return bool
 	 */
 	private function is_proxy_request() {
-		$namespace = get_option( 'plausible_analytics_proxy_resources' )['namespace'] ?? '';
+		$namespace = trim( get_option( 'plausible_analytics_proxy_resources' )['namespace'] ?? '', '/' );
 
-		if ( ! $namespace ) {
+		// Admin screens (e.g. /wp-admin/index.php) are never proxy requests.
+		if ( ! $namespace || is_admin() ) {
+			return false;
+		}
+
+		// WordPress only serves REST requests through index.php, while e.g. /wp-json/../wp-login.php can run another script.
+		if ( basename( $_SERVER['SCRIPT_NAME'] ?? '' ) !== 'index.php' ) {
+			return false;
+		}
+
+		if ( isset( $_POST['rest_route'] ) || isset( $_GET['rest_route'] ) ) {
+			$route = $_POST['rest_route'] ?? $_GET['rest_route'];
+
+			return is_string( $route ) && $this->starts_with_namespace( $route, '/' . $namespace );
+		}
+
+		// Without pretty permalinks WordPress doesn't route REST paths, so index.php would serve a regular page instead.
+		if ( ! get_option( 'permalink_structure' ) ) {
 			return false;
 		}
 
@@ -68,23 +86,23 @@ class PlausibleProxySpeed {
 			return false;
 		}
 
-		/**
-		 * @see   rest_url() requires $wp_rewrite to be set. If it's not set yet, just assume this isn't a proxy request.
-		 *
-		 * @since v1.0.2
-		 */
-		global $wp_rewrite;
+		$home_path = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
+		$prefix    = '/' . trim( rest_get_url_prefix(), '/' ) . '/' . $namespace;
 
-		if ( $wp_rewrite === null ) {
-			return false;
-		}
+		return $this->starts_with_namespace( $path, $home_path . $prefix )
+		       || $this->starts_with_namespace( $path, $home_path . '/index.php' . $prefix );
+	}
 
-		$expected = function_exists( 'rest_url' )
-			? untrailingslashit( (string) wp_parse_url( rest_url( trim( $namespace, '/' ) ), PHP_URL_PATH ) )
-			: '/wp-json/' . trim( $namespace, '/' );
-
-		return $path === $expected
-		       || str_starts_with( $path, $expected . '/' );
+	/**
+	 * Check if $path equals $expected or continues with a path segment after it.
+	 *
+	 * @param string $path
+	 * @param string $expected
+	 *
+	 * @return bool
+	 */
+	private function starts_with_namespace( $path, $expected ) {
+		return $path === $expected || strpos( $path, $expected . '/' ) === 0;
 	}
 
 	/**
@@ -109,6 +127,30 @@ class PlausibleProxySpeed {
 	 */
 	public function filter_active_plugins( $active_plugins ) {
 		if ( ! $this->is_proxy_request || ! is_array( $active_plugins ) ) {
+			return $active_plugins;
+		}
+
+		// Leave the plugin list alone while Plausible Analytics itself isn't active on this site or network-wide.
+		$network_plugins  = get_site_option( 'active_sitewide_plugins' );
+		$plausible_active = false;
+
+		foreach ( is_array( $network_plugins ) ? array_keys( $network_plugins ) : [] as $plugin ) {
+			if ( basename( $plugin ) === 'plausible-analytics.php' ) {
+				$plausible_active = true;
+
+				break;
+			}
+		}
+
+		foreach ( $active_plugins as $plugin ) {
+			if ( basename( $plugin ) === 'plausible-analytics.php' ) {
+				$plausible_active = true;
+
+				break;
+			}
+		}
+
+		if ( ! $plausible_active ) {
 			return $active_plugins;
 		}
 

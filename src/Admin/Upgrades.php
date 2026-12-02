@@ -47,6 +47,11 @@ class Upgrades {
 	 * @codeCoverageIgnore
 	 */
 	public function run() {
+		// Upgrades can call the API, so they only run on requests by an admin.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		$plausible_analytics_version = get_option( 'plausible_analytics_version' );
 
 		// If version doesn't exist, then consider it `1.0.0`.

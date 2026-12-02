@@ -264,6 +264,12 @@ class WooCommerce {
 
 		$product_id = absint( wp_unslash( $_REQUEST['add-to-cart'] ) );
 		$product    = wc_get_product( $product_id );
+
+		// Only published products (or variations of published products) can be added to the cart by visitors.
+		if ( ! $product || get_post_status( $product->get_parent_id() ?: $product->get_id() ) !== 'publish' ) {
+			return;
+		}
+
 		$quantity   = isset( $_REQUEST['quantity'] ) ? absint( wp_unslash( $_REQUEST['quantity'] ) ) : 1;
 
 		$this->track_add_to_cart( $product, [ 'id' => $product_id, 'quantity' => $quantity ] );

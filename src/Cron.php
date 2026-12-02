@@ -102,8 +102,7 @@ class Cron {
 	private function download_file( $remote_file, $local_file ) {
 		$file_contents = wp_remote_get( $remote_file );
 
-		if ( is_wp_error( $file_contents ) ) {
-			// TODO: add error handling?
+		if ( is_wp_error( $file_contents ) || wp_remote_retrieve_response_code( $file_contents ) !== 200 ) {
 			return false; // @codeCoverageIgnore
 		}
 

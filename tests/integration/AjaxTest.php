@@ -170,6 +170,69 @@ class AjaxTest extends TestCase {
 	}
 
 	/**
+	 * Test that a denied request by a user without the manage_options capability doesn't set an admin error message.
+	 */
+	public function testDeniedRequestDoesntSetAdminMessage() {
+		remove_all_filters( 'user_has_cap' );
+		delete_transient( 'plausible_analytics_error' );
+
+		$_POST['_nonce']  = 'invalid';
+		$_POST['options'] = wp_json_encode( [ [ 'name' => 'domain_name', 'value' => 'example.com' ] ] );
+
+		// Make wp_send_json_error() throw instead of die().
+		$die_handler = function () {
+			return function () {
+				throw new \Exception( 'wp_die' );
+			};
+		};
+
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die_handler );
+
+		ob_start();
+
+		try {
+			$this->ajax->save_options();
+		} catch ( \Exception $e ) {
+			// Expected.
+		} finally {
+			ob_end_clean();
+
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $die_handler );
+		}
+
+		$this->assertFalse( get_transient( 'plausible_analytics_error' ) );
+	}
+
+	/**
+	 * Test that saving the Self-Hosted Domain only refreshes the Tracker ID when it has changed.
+	 */
+	public function testSaveSelfHostedDomainKeepsTrackerIdWhenUnchanged() {
+		$save = function ( $domain ) {
+			$_POST['_nonce']  = wp_create_nonce( 'plausible_analytics_toggle_option' );
+			$_POST['options'] = wp_json_encode( [ [ 'name' => 'self_hosted_domain', 'value' => $domain ] ] );
+
+			try {
+				$this->ajax->save_options();
+			} catch ( \Exception $e ) {
+				// wp_send_json_success() calls die().
+			}
+		};
+
+		$save( 'plausible.example.com' );
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => 'pa-test' ] );
+
+		$save( 'plausible.example.com' );
+		$this->assertEquals( [ 'default' => 'pa-test' ], get_option( 'plausible_analytics_tracker_id' ) );
+
+		$save( 'plausible.example.org' );
+		$this->assertFalse( get_option( 'plausible_analytics_tracker_id' ) );
+
+		$save( '' );
+	}
+
+	/**
 	 * Test that save_options only stores http(s) URLs as the self-hosted shared link.
 	 */
 	public function testSaveOptionsSanitizesSelfHostedSharedLink() {

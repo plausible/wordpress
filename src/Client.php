@@ -108,7 +108,7 @@ class Client {
 				$message = '';
 
 				foreach ( $response_json->errors as $error_no => $error ) {
-					$message .= $error->detail;
+					$message .= esc_html( $error->detail ?? '' );
 
 					if ( $error_no + 1 === count( $response_json->errors ) ) {
 						$message .= '.';
@@ -323,7 +323,7 @@ class Client {
 		}
 
 		if ( ! empty( $shared_link->getHref() ) ) {
-			Helpers::update_setting( 'shared_link', $shared_link->getHref(), $key );
+			Helpers::update_setting( 'shared_link', esc_url_raw( $shared_link->getHref(), [ 'http', 'https' ] ), $key );
 		}
 	}
 

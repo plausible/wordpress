@@ -191,7 +191,9 @@ class Ajax {
 		$request_data = $this->clean( $_REQUEST );
 
 		if ( ! current_user_can( 'manage_options' ) || wp_verify_nonce( $request_data['_nonce'], 'plausible_analytics_quit_wizard' ) < 1 ) {
-			Messages::set_error( __( 'Not allowed', 'plausible-analytics' ) );
+			if ( current_user_can( 'manage_options' ) ) {
+				Messages::set_error( __( 'Not allowed', 'plausible-analytics' ) );
+			}
 
 			wp_send_json_error( null, 403 );
 		}
@@ -241,7 +243,10 @@ class Ajax {
 		$settings  = Helpers::get_settings();
 
 		if ( ! current_user_can( 'manage_options' ) || wp_verify_nonce( $post_data['_nonce'], 'plausible_analytics_toggle_option' ) < 1 ) {
-			Messages::set_error( __( 'Not allowed.', 'plausible-analytics' ) );
+			// Only show this in the admin's message channel when it's an admin's request that failed.
+			if ( current_user_can( 'manage_options' ) ) {
+				Messages::set_error( __( 'Not allowed.', 'plausible-analytics' ) );
+			}
 
 			wp_send_json_error( null, 403 );
 		}
@@ -273,8 +278,9 @@ class Ajax {
 		$posted_keys    = $parsed_options['posted_keys'];
 
 		foreach ( $options as $option ) {
-			$name  = sanitize_text_field( $option['name'] );
-			$value = $this->clean( $option['value'] );
+			$name      = sanitize_text_field( $option['name'] );
+			$value     = $this->clean( $option['value'] );
+			$old_value = $settings[ $name ] ?? null;
 
 			// Clean spaces
 			if ( is_string( $value ) ) {
@@ -329,8 +335,8 @@ class Ajax {
 				}
 			}
 
-			// Refresh Tracker ID if Domain Name has changed (e.g., after migration from staging to production)
-			if ( $name === 'domain_name' ) {
+			// Refresh Tracker ID if Domain Name or Self-Hosted Domain has changed (e.g., after migration from staging to production)
+			if ( $name === 'domain_name' || ( $name === 'self_hosted_domain' && $settings[ $name ] !== $old_value ) ) {
 				delete_option( 'plausible_analytics_tracker_id' );
 			}
 		}
@@ -418,7 +424,10 @@ class Ajax {
 		$request_data = $this->clean( $_REQUEST );
 
 		if ( ! current_user_can( 'manage_options' ) || wp_verify_nonce( $request_data['_nonce'], 'plausible_analytics_show_wizard' ) < 1 ) {
-			Messages::set_error( __( 'Not allowed.', 'plausible-analytics' ) );
+			// Only show this in the admin's message channel when it's an admin's request that failed.
+			if ( current_user_can( 'manage_options' ) ) {
+				Messages::set_error( __( 'Not allowed.', 'plausible-analytics' ) );
+			}
 
 			wp_send_json_error( null, 403 );
 		}
