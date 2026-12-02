@@ -285,7 +285,6 @@ Please make sure you make a backup of your database before updating any version 
 * Improved: the proxy's endpoint is no longer listed in the WordPress REST API and only accepts events for your site's domain(s), sent from your site.
 * Improved: hardened WooCommerce direct add to cart tracking.
 * Improved: general security hardening of settings, admin messages and the proxy's speed module.
-* Improved: further security hardening.
 * Fixed: the proxy's speed module wasn't effective in some cases.
 
 = 2.6.4 =
