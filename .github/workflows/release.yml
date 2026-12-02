@@ -4,13 +4,17 @@ on:
   release:
     types: [ released ]
 
+permissions:
+  # Needed to upload the zip to the release.
+  contents: write
+
 jobs:
   tag:
     name: New release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Install composer dependencies
         uses: php-actions/composer@v2
@@ -37,11 +41,7 @@ jobs:
           SLUG: plausible-analytics
 
       - name: Upload release asset
-        uses: actions/upload-release-asset@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ${{github.workspace}}/plausible-analytics.zip
-          asset_name: plausible-analytics.zip
-          asset_content_type: application/zip
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" "$GITHUB_WORKSPACE/plausible-analytics.zip" --repo "$GITHUB_REPOSITORY"
