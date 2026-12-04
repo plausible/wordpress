@@ -25,7 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
 		 * Bind events.
 		 */
 		init: function () {
-			if (document.location.hash === '' && document.getElementById('plausible-analytics-wizard') !== null) {
+			const slideId = document.location.hash.substring(1);
+
+			// Open the first slide when the URL fragment doesn't point to a slide.
+			if (document.getElementById('plausible-analytics-wizard') !== null && (!slideId.endsWith('_slide') || document.getElementById(slideId) === null)) {
 				document.location.hash = '#welcome_slide';
 			}
 
@@ -618,6 +621,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			 */
 			let currentStep = document.getElementById('active-step-' + hash);
 			let inactiveCurrentStep = document.getElementById('step-' + hash);
+
+			if (currentStep === null || inactiveCurrentStep === null) {
+				return;
+			}
 
 			currentStep.classList.remove('hidden');
 			inactiveCurrentStep.classList += ' hidden';

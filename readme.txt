@@ -286,6 +286,7 @@ Please make sure you make a backup of your database before updating any version 
 * Improved: hardened WooCommerce direct add to cart tracking.
 * Improved: general security hardening of settings, admin messages and the proxy's speed module.
 * Fixed: the proxy's speed module wasn't effective in some cases.
+* Fixed: the Getting Started guide could lock admins out of wp-admin when its steps didn't show. It now opens once after activation, and a notice links to it until it's finished.
 
 = 2.6.4 =
 * Improved: the proxy now also forwards the visitor's Accept-Language and User-Agent Client Hints (Sec-CH-UA*) headers to Plausible Analytics, so its bot detection works for proxied requests, too.

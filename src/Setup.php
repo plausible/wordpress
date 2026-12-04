@@ -18,6 +18,7 @@ class Setup {
 	public function __construct() {
 		register_activation_hook( PLAUSIBLE_ANALYTICS_PLUGIN_FILE, [ $this, 'create_cache_dir' ] );
 		register_activation_hook( PLAUSIBLE_ANALYTICS_PLUGIN_FILE, [ $this, 'activate_cron' ] );
+		register_activation_hook( PLAUSIBLE_ANALYTICS_PLUGIN_FILE, [ $this, 'set_wizard_redirect' ] );
 		register_deactivation_hook( PLAUSIBLE_ANALYTICS_PLUGIN_FILE, [ $this, 'deactivate_cron' ] );
 
 		// Attach the cron script to the cron action.
@@ -36,6 +37,21 @@ class Setup {
 		if ( ! is_dir( $upload_dir ) ) {
 			wp_mkdir_p( $upload_dir ); // @codeCoverageIgnore
 		}
+	}
+
+	/**
+	 * Opens the Configuration Wizard once after activation, unless the plugin was network activated.
+	 *
+	 * @param bool $network_wide
+	 *
+	 * @return void
+	 */
+	public function set_wizard_redirect( $network_wide = false ) {
+		if ( $network_wide ) {
+			return;
+		}
+
+		set_transient( Admin\Actions::REDIRECT_TRANSIENT, true, MINUTE_IN_SECONDS );
 	}
 
 	/**
