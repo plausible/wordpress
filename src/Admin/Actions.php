@@ -87,17 +87,14 @@ class Actions {
 		}
 
 		$wizard_url = admin_url( 'options-general.php?page=plausible_analytics#welcome_slide' );
-		?>
-		<div class="notice notice-info plausible-analytics-wizard-notice">
-			<p>
-				<?php printf(
-				/* translators: %s: URL to the Getting Started guide. */
-					__( 'Plausible Analytics isn\'t set up yet. <a href="%s">Finish setting up Plausible Analytics</a>.', 'plausible-analytics' ),
-					esc_url( $wizard_url )
-				); ?>
-			</p>
-		</div>
-		<?php
+
+		Messages::render_notice(
+			sprintf(
+			/* translators: %s: URL to the Getting Started guide. */
+				__( 'Plausible Analytics isn\'t set up yet. <a href="%s">Finish setting up Plausible Analytics</a>.', 'plausible-analytics' ),
+				esc_url( $wizard_url )
+			)
+		);
 	}
 
 	/**
@@ -183,17 +180,16 @@ class Actions {
 		}
 
 		$settings_url = admin_url( 'options-general.php?page=plausible_analytics' );
-		?>
-		<div id="message" class="notice notice-info is-dismissible plausible-analytics-multilang-notice">
-			<p>
-				<?php printf(
-				/* translators: 1: Multilang plugin name (e.g. WPML), 2: URL to settings page. */
-					__( 'Plausible Analytics now supports %1$s! Connect each domain in %1$s to its own Plausible Analytics dashboard on the <a href="%2$s">settings screen</a>.', 'plausible-analytics' ),
-					$multilang_plugin,
-					$settings_url
-				); ?>
-			</p>
-		</div>
-		<?php
+
+		Messages::render_notice(
+			sprintf(
+			/* translators: 1: Multilang plugin name (e.g. WPML), 2: URL to settings page. */
+				__( 'Plausible Analytics now supports %1$s! Connect each domain in %1$s to its own Plausible Analytics dashboard on the <a href="%2$s">settings screen</a>.', 'plausible-analytics' ),
+				esc_html( $multilang_plugin ),
+				esc_url( $settings_url )
+			),
+			'info',
+			'is-dismissible plausible-analytics-multilang-notice'
+		);
 	}
 }
