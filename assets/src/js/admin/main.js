@@ -25,13 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		 * Bind events.
 		 */
 		init: function () {
-			const slideId = document.location.hash.substring(1);
-
-			// Open the first slide when the URL fragment doesn't point to a slide.
-			if (document.getElementById('plausible-analytics-wizard') !== null && (!slideId.endsWith('_slide') || document.getElementById(slideId) === null)) {
-				document.location.hash = '#welcome_slide';
-			}
-
 			if (this.nonceElem !== null) {
 				this.nonce = this.nonceElem.value;
 			}
@@ -592,6 +585,15 @@ document.addEventListener('DOMContentLoaded', () => {
 		 */
 		toggleWizardStep: function () {
 			if (document.getElementById('plausible-analytics-wizard') === null) {
+				return;
+			}
+
+			const slideId = document.location.hash.substring(1);
+
+			// Open the first slide, without adding a history entry, when the URL fragment doesn't point to a slide. This triggers hashchange again.
+			if (!slideId.endsWith('_slide') || document.getElementById(slideId) === null) {
+				document.location.replace('#welcome_slide');
+
 				return;
 			}
 
