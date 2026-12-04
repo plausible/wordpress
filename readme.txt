@@ -1,7 +1,6 @@
 === Plausible Analytics ===
 Contributors: plausible, DaanvandenBergh
-Donate link: https://plausible.io/
-Tags: analytics, privacy, google analytics alternative, woocommerce analytics, stats
+Tags: analytics, privacy, google analytics alternative, woocommerce analytics, gdpr
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.2
@@ -9,114 +8,106 @@ Stable tag: 2.6.4
 License: Massachusetts Institute of Technology (MIT) license
 License URI: https://opensource.org/licenses/MIT
 
-Simple, lightweight, privacy-friendly Google Analytics alternative for WordPress with a clean dashboard.
+Cookie-free Google Analytics alternative with stats in WordPress and built-in WooCommerce revenue tracking on the Business plan.
 
 == Description ==
 
-Plausible Analytics is a simple, lightweight, and privacy-friendly WordPress analytics plugin and a Google Analytics alternative for WordPress.
+Plausible Analytics is a lightweight, privacy-friendly Google Analytics alternative for WordPress. See where visitors come from, which pages they read and what converts, all in one dashboard inside WordPress. [Explore the live demo](https://plausible.io/plausible.io).
 
-Understand your website stats, traffic, content, and conversions with a clean analytics dashboard that doesn’t slow down your WordPress site or require complex setup.
+Run a WooCommerce or Easy Digital Downloads store? On the Business plan, enable Ecommerce revenue in the plugin settings to see which sources drive sales. The plugin builds a purchase funnel so you can see where shoppers drop off between viewing a product and completing a purchase.
 
-No cookies. No consent banners. Fully compliant with GDPR, CCPA, and PECR.
+**Try Plausible Cloud free for 30 days, including revenue tracking and funnels. No credit card required. After the trial, [plans start at $9 a month](https://plausible.io/#pricing).**
 
-[Live Demo](https://plausible.io/plausible.io).
-
-**You need a subscription to Plausible Analytics to track your stats. There's a free 30-day trial with no credit card required.**
-
-We're completely independent, self-funded, bootstrapped, and debt-free. We're not interested in raising funds or taking investment. We choose the subscription business model rather than surveillance capitalism. We're operating a sustainable project funded solely by the fees that our subscribers pay us.
+We're an independent, self-funded, bootstrapped and debt-free company. We don't sell data or make money from advertising. We're funded solely by the fees that our subscribers pay us.
 
 [Visit our website](https://plausible.io/) for full details.
 
 ## Why WordPress users choose Plausible
 
-Most analytics tools are complex, slow, and difficult to use. Plausible is built to be simple, fast, and easy to understand.
+Most analytics tools are complex, slow and difficult to use. Plausible is built to be simple, fast and easy to understand.
 
-> “I use Plausible for traffic analytics. Privacy-friendly, no cookie banner needed, lightweight script that doesn’t slow down the page.” — [Joost de Valk, founder of Yoast SEO](https://joost.blog/astro-seo-complete-guide/#9-analytics-and-measurement)
+> "I use Plausible for traffic analytics. Privacy-friendly, no cookie banner needed, lightweight script that doesn't slow down the page."
+>
+> [Joost de Valk, founder of Yoast SEO](https://joost.blog/astro-seo-complete-guide/#9-analytics-and-measurement)
 
-> “I really like the simplicity of the dashboard, not bloated with countless options and tabs. I know exactly where to look.” — [Tomzur, co-founder of Kinsta](https://x.com/tomzur/status/2039317056839913824)
-
-Here are the main reasons that WordPress users love Plausible.
+> "I really like the simplicity of the dashboard, not bloated with countless options and tabs. I know exactly where to look."
+>
+> [Tomzur, co-founder of Kinsta](https://x.com/tomzur/status/2039317056839913824)
 
 ### Simple analytics dashboard for WordPress
 
 Get all your key metrics in a [single, clear dashboard](https://plausible.io/simple-web-analytics).
 
-See traffic, top pages, referrers, and conversions at a glance without digging through multiple reports or menus.
+See traffic, top pages, referrers and conversions at a glance, without digging through multiple reports or menus.
 
-Check your traffic within your WordPress dashboard and get all essential insights on one page in one minute.
+You can also check your traffic inside your WordPress dashboard.
 
-### Lightweight analytics that won’t slow your WordPress site
+### Lightweight analytics for WordPress
 
 [Built for speed](https://plausible.io/lightweight-web-analytics), Plausible adds almost no weight to your pages. Our script is at least 54 times smaller than Google Analytics.
 
-Your site stays fast, your visitors get a better experience, and your analytics won’t impact performance.
+### Real-time traffic and accuracy
 
-### More accurate analytics you can trust
-
-Get a clearer picture of your traffic, even when visitors use ad blockers or privacy tools.
-
-- First-party tracking option helps bypass blockers
-- No data sampling or estimation
-- Count more real visitors compared to traditional analytics tools
-- Features a real time dashboard, that's actually real time
-
-Your stats reflect what’s actually happening on your site, not partial or distorted data. Read about our [accuracy practices](https://plausible.io/most-accurate-web-analytics).
+See which pages people are visiting right now. Plausible reports traffic without data sampling. You can also enable the first-party proxy to count visits that ad blockers would otherwise hide. Read more about [how Plausible measures traffic](https://plausible.io/most-accurate-web-analytics).
 
 ### WordPress analytics without cookies or consent banners
 
-Plausible comes with [in-built privacy and compliance](https://plausible.io/data-policy) with various laws around the world such as GDPR, CCPA, etc.
+When you connect the plugin to Plausible Cloud, it sends pageviews and any events you enable to Plausible. We process and store this data in the EU on servers owned and operated by European companies. Our [data policy](https://plausible.io/data-policy) explains what we collect and how we protect visitor privacy.
 
-- No cookies  
-- No personal data collection  
+- No cookies
+- No personal data collection
 - No persistent identifiers
-- No cross-site or cross-device tracking  
+- No cross-site or cross-device tracking
 
-Your site data is not used for any other purposes. All visitor data is exclusively processed with servers owned and operated by European companies and it never leaves the EU. 
-
-You can track your traffic without showing cookie consent banners.
-
-### Track events, content, marketing campaigns, and revenue
-
-Understand how people use your site and what drives results.
-
-Track:
-
-- **Engagement and behavior** — scroll depth, bounce rate and time on page  
-- **Content performance** — top pages, entry pages, authors, categories and taxonomies  
-- **Events (no code needed)** — outbound links, file downloads, form submissions, site searches, 404 pages and affiliate link clicks  
-- **Marketing campaigns** — analyze traffic from UTM-tagged campaigns across ads, email and social  
-- **Custom events** — define your own goals and conversions without writing code  
-- **Revenue and funnels** — track purchases, conversion rates and customer journeys 
+We use your site data only to provide your analytics. You don't need a consent banner for Plausible itself.
 
 ### Built-in WooCommerce and Easy Digital Downloads analytics
 
-Plausible provides automated WooCommerce and Easy Digital Downloads analytics solutions to track conversions, revenue, and attribution.
+When WooCommerce or Easy Digital Downloads is installed, enable Ecommerce revenue in the plugin settings and the plugin automatically tracks your store:
 
-- Track activities like adding to cart, removing from cart, entering checkout, and completing a purchase
-- Track revenue and conversions automatically  
-- View the full purchase funnel from product view to checkout  
-- Measure cart abandonment and drop-off points  
-- Understand which channels drive sales
+- Product page views
+- Add to cart and remove from cart
+- Start checkout and complete purchase
+- Purchase revenue, including amount and currency
+- A purchase funnel from product view to completed purchase, so you can see drop-off and cart abandonment
+- Product name, quantity, price, cart totals and currency as properties, so you can break results down further
+
+You can then see which sources, campaigns and pages lead to sales. No extra WooCommerce extension or custom code is required.
+
+The same events and funnel are created for Easy Digital Downloads.
+
+Revenue tracking and funnels are available on the Business plan and during the 30-day trial.
+
+### Track events, content, marketing campaigns and revenue
+
+Understand how people use your site and what drives results.
+
+- Engagement and behavior: scroll depth, bounce rate and time on page
+- Content performance: top pages, entry pages, authors, categories and taxonomies
+- Events, with no code needed: outbound links, file downloads, form submissions, site searches, 404 pages and cloaked affiliate link clicks
+- Marketing campaigns: traffic from UTM-tagged campaigns across ads, email and social
+- Custom events: define your own goals and conversions with a CSS class in the WordPress editor
+- Revenue and funnels: track purchases, conversion rates and customer journeys
 
 ### Shareable and client-friendly dashboards
 
 Your stats are private by default but can be shared.
 
-- Public dashboards via custom links  
-- Private links with optional password protection  
-- Team access with user roles  
+- Public dashboards via custom links
+- Private links with optional password protection
+- Team access with user roles
 
 ### Open source and transparent
 
 Plausible is open source software. You can inspect and verify the code on GitHub.
 
-We’re an independent, bootstrapped company funded by our customers, not by advertising or data collection. Your data stays yours. If you're happy to manage your own infrastructure, you can self-host Plausible too.
+We're an independent, bootstrapped company funded by our customers, not by advertising or data collection. Your data stays yours.
 
 ### Smooth transition from Google Analytics
 
-Switching from Google Analytics is simple and you won’t lose the insights that matter.
+Switching from Google Analytics is simple and you won't lose the insights that matter.
 
-Plausible gives you all the essential metrics in a clean, easy-to-use dashboard, including real-time traffic, top pages, referrers, and campaign performance. No complicated configuration, no learning curve, just clear insights from day one.
+Plausible gives you the essential metrics in a clean, easy-to-use dashboard, including real-time traffic, top pages, referrers and campaign performance. No complicated configuration and no steep learning curve.
 
 [Import your historical stats from Google Analytics](https://plausible.io/docs/google-analytics-import) and learn how to get the most out of [your Plausible experience](https://plausible.io/docs/your-plausible-experience).
 
@@ -127,85 +118,70 @@ Plausible fits naturally into how WordPress sites are built and managed:
 - Works with any WordPress theme
 - Compatible with caching and performance plugins
 - Works with multilingual sites built with WPML or TranslatePress, with each language domain on its own dashboard
-- No need to edit theme files or use tag managers
+- No need to edit theme files or use a tag manager
 - Simple setup with no coding required
 - View your stats directly in your WordPress dashboard
-
-## Google Analytics alternative for WordPress
-
-If you're looking for a simpler and more privacy-friendly alternative, Plausible offers everything you need without the complexity.
-
-- No overwhelming reports or menus  
-- No data sampling  
-- No complex configuration  
-- One intuitive dashboard  
-- No GDPR, CCPA, PECR, etc., compliance headaches
-
-## Who is this for?
-
-- **Bloggers, publishers and content creators** who want to understand which posts perform best, where traffic comes from, and how readers engage  
-- **Businesses and marketers** tracking conversions, campaigns, and growth across SEO, ads, email and social channels  
-- **WooCommerce and digital store owners** who want simple revenue tracking, funnels and insights into customer journeys  
-- **Agencies and freelancers** managing multiple WordPress sites and sharing clean, client-friendly dashboards  
-- **Product teams and startups** measuring user behavior, key events and conversion funnels without complex setup  
-- **Privacy-conscious site owners** who want analytics without cookies, personal data collection or consent banners  
-- **Anyone switching from Google Analytics** who wants a simpler, faster and more intuitive analytics experience  
 
 ## Features
 
 ### Easy setup and integration
 
-- Automatically includes tracking code in your site header  
-- Simple plugin settings page with onboarding guide
+- Automatically includes the tracking code in your site header
+- Simple plugin settings page with an onboarding guide
 - Works with caching plugins and CDNs
-- Proxy support to bypass ad blockers and improve stats accuracy
+- First-party proxy to bypass ad blockers and improve stats accuracy
 - Import your historical Google Analytics stats
 
-Our product is updated several times per week and with our WordPress plugin you always have access to all the latest features
+Our product is updated several times per week, and with our WordPress plugin you always have access to the latest features.
 
 ### WordPress-specific tracking
 
-- Automatically track post authors, categories, and custom taxonomies for deeper content insights  
-- Enable Enhanced Measurements to track file downloads, outbound links, affiliate clicks, form submissions, site searches, and 404 error pages automatically  
-- Track events without coding using CSS classes directly in the WordPress editor  
-- No JavaScript knowledge required — everything can be configured from the plugin settings  
-- Disable tracking for admin users or selected user roles
+- Automatically track post authors, categories and custom taxonomies
+- Track whether visitors are logged in, including their user role
+- Enable enhanced measurements to track file downloads, outbound links, cloaked affiliate clicks, form submissions, site searches and 404 error pages
+- Track hash-based routes and keep the query parameters you care about
+- Track custom events without code by adding a CSS class in the WordPress editor
+- Exclude specific pages from tracking
+- Choose which logged-in WordPress user roles to include in your stats.
 
 ### Ecommerce and conversions
 
-- WooCommerce and Easy Digital Downloads integration  
-- Revenue tracking
-- Conversion tracking and funnels  
-- Campaign tracking with UTM parameters  
-- Integrate with Google Search Console for search queries data within Plausible dashboard
+- Built-in WooCommerce and Easy Digital Downloads tracking
+- Automatic purchase funnel and revenue tracking
+- Campaign tracking with UTM parameters
+- Connect Google Search Console in your Plausible dashboard to see search queries
 
 ### Insights and reporting
 
-- One-page dashboard with all key metrics  
-- View your Plausible stats directly in your WordPress dashboard (you can grant access to other user roles too)
-- Email and Slack reports  
-- Traffic spike notifications  
-- Filter and segment by any metric  
+- One-page dashboard with all key metrics
+- View your Plausible stats directly in your WordPress dashboard, and grant access to other user roles
+- Email and Slack reports
+- Traffic spike notifications
+- Filter your dashboard by traffic source, campaign or landing page
 
-For more information: [How to setup Plausible Analytics WordPress plugin](https://plausible.io/wordpress-analytics-plugin).
+For more information: [How to set up the Plausible Analytics WordPress plugin](https://plausible.io/docs/wordpress-integration).
 
 ## Pricing
 
-Plausible Analytics is a subscription-based service.
+Plausible Cloud is a subscription-based service.
 
-- Free 30-day trial
-- No credit card required
-- No data selling or tracking
+- Free 30-day trial, with no credit card required
+- Access to all Business plan features during the trial, including revenue tracking and funnels
+- Plans start at $9 a month. Monthly usage includes pageviews and custom events across all sites on your team.
 
-We’re funded by our customers, not by collecting or selling personal data.
+See [pricing and plans](https://plausible.io/#pricing) for full details.
+
+We're funded by our customers, not by collecting or selling personal data.
 
 == Installation ==
 
 = Automatic installation =
 
-Automatic installation is the easiest option as WordPress handles the file transfers itself and you don't need to leave your web browser. To do an automatic install of Plausible Analytics, log in to your WordPress dashboard, navigate to the Plugins menu, and click "Add New".
+1. In WordPress, go to **Plugins → Add New Plugin**, search for **Plausible Analytics**, then click **Install Now** and **Activate**.
+2. In the plugin settings, enter your site's domain in **Domain Name**, exactly as it appears in your Plausible account.
+3. Follow the link beside **Plugin Token** to create a token in Plausible. Copy it, paste it into the plugin settings and click **Connect**.
 
-In the search field type "Plausible Analytics" and click Search Plugins. Once you have found the plugin you can view details about it such as the point release, rating, and description. Most importantly of course, you can install it by simply clicking "Install Now".
+To see your stats inside WordPress, enable **View stats in WordPress** and open **Dashboard → Analytics**.
 
 = Manual installation =
 
@@ -213,49 +189,54 @@ The manual installation method involves downloading our plugin and uploading it 
 
 == Frequently Asked Questions ==
 
-For more information, visit the [Plausible Analytics website](https://plausible.io/). And for answers to all the frequently asked questions, [check out our documentation](https://plausible.io/docs).
+For more information, visit the [Plausible Analytics website](https://plausible.io/). For setup details, every plugin setting, the proxy, ecommerce revenue tracking and troubleshooting, see the [WordPress plugin documentation](https://plausible.io/docs/wordpress-integration).
 
-= Why should I stop using Google Analytics on my website? =
+= Do I need a Plausible account? =
 
-We may be biased but we don’t recommend you use Google Analytics on your WordPress site because of these reasons:
+For Plausible Cloud, you'll need an account and a subscription after the free 30-day trial. You can also connect the plugin to your own self-hosted Plausible Community Edition instance.
 
-It’s owned by Google, the largest ad-tech company in the world
-It’s a bloated script that affects your site speed
-It’s overkill for the majority of site owners
-It’s a liability considering GDPR, CCPA and other privacy regulations
-It uses cookies so you must obtain consent to store cookies
-It’s blocked by many plugins and browsers so the data is not very accurate
-It requires an extensive privacy policy
-It’s abused by referral spam that skews the data
-It’s a proprietary product so you need to put your trust in Google
-It worsens the user experience due to the necessity for the annoying prompts
+= Does this plugin track WooCommerce sales and revenue? =
 
-Read more: https://plausible.io/blog/best-wordpress-analytics-plugins
+Yes. If WooCommerce is installed, enable Ecommerce revenue in the plugin settings. The plugin then automatically tracks product views, add to cart, remove from cart, checkout and completed purchases, records the purchase amount and currency, and creates a purchase funnel so you can see where shoppers drop off. The same integration is available for Easy Digital Downloads. No extra extension or custom code is required.
 
-= Why is Plausible not free like Google Analytics?  =
+Revenue tracking and funnels are available on the Business plan and during the 30-day trial.
 
-Google Analytics is free because Google has built their company and their wealth by collecting and analyzing huge amounts of personal information from web users and using these personal and behavioral insights to sell advertisements.
+= Does Plausible itself require a cookie consent banner? =
 
-With Plausible, you 100% own and control all of your website data. This data is not being shared with or sold to any third-parties. Since we don't make money from targeted advertisement, we must charge a subscription fee.
+No. Plausible measures traffic without cookies or persistent identifiers. Other tools on your site may have their own consent requirements.
 
-Revenue from subscriptions is used to pay our rent, further develop Plausible, and allow us to commit to Plausible and open source full time. There's a more elaborate explanation given here: https://plausible.io/paid-analytics-vs-free-ga
+= How do I get more accurate stats and bypass ad blockers? =
 
-= Is there a demo available? = 
+Enable the proxy in the plugin settings under Bypass ad blockers. The tracker is then served from your own domain as a first-party request, so fewer visitors are missed. If you use a caching plugin, clear its cache after you enable or change the proxy.
+
+= Will this work with a caching or performance plugin? =
+
+Yes. The plugin is compatible with caching and performance plugins, and it includes fixes for common conflicts such as Cloudflare Rocket Loader and Hummingbird. If a caching plugin minifies, combines or delays scripts and tracking breaks, exclude the Plausible script from optimization and clear your cache. See the [troubleshooting section](https://plausible.io/docs/wordpress-integration#wp-rocket-or-another-caching-plugin-is-interfering) in our docs.
+
+= Can I import my historical Google Analytics stats? =
+
+Yes. You can [import your historical Google Analytics stats](https://plausible.io/docs/google-analytics-import) and view them in your Plausible dashboard alongside the traffic you track going forward.
+
+= Why does Plausible Cloud charge a subscription? =
+
+Subscriptions pay for the servers that process your stats and the team that builds and maintains Plausible. We don't sell your data or make money from advertising.
+
+= Is there a demo available? =
 
 Yes, you can check out our demo at https://plausible.io/plausible.io
 
-= How can I contribute to Plausible? = 
+= How can I contribute to Plausible? =
 
-Check out our GitHub repository where all the development of Plausible Analytics and of our WordPress plugin are done in the open. 
+Check out our GitHub repository where all the development of Plausible Analytics and of our WordPress plugin is done in the open.
 
 Main repo: https://github.com/plausible/analytics
 Plugin repo: https://github.com/plausible/wordpress
 
 You can also blog and in other ways share with the world what you like about Plausible, what you use it for and how it helps you solve your challenges. Our growth can be attributed to people who love to use Plausible and who decide to share their Plausible experience with the world.
 
-You can also contribute to Plausible by translating our plugin. Take a look at https://translate.wordpress.org 
+You can also contribute to Plausible by translating our plugin. Take a look at https://translate.wordpress.org
 
-= How can I contact you? = 
+= How can I contact you? =
 
 You can read more about us: https://plausible.io/about
 Contact us: https://plausible.io/contact
