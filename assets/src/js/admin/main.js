@@ -25,10 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		 * Bind events.
 		 */
 		init: function () {
-			if (document.location.hash === '' && document.getElementById('plausible-analytics-wizard') !== null) {
-				document.location.hash = '#welcome_slide';
-			}
-
 			if (this.nonceElem !== null) {
 				this.nonce = this.nonceElem.value;
 			}
@@ -592,6 +588,15 @@ document.addEventListener('DOMContentLoaded', () => {
 				return;
 			}
 
+			const slideId = document.location.hash.substring(1);
+
+			// Open the first slide, without adding a history entry, when the URL fragment doesn't point to a slide. This triggers hashchange again.
+			if (!slideId.endsWith('_slide') || document.getElementById(slideId) === null) {
+				document.location.replace('#welcome_slide');
+
+				return;
+			}
+
 			const hash = document.location.hash.substring(1).replace('_slide', '');
 
 			/**
@@ -618,6 +623,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			 */
 			let currentStep = document.getElementById('active-step-' + hash);
 			let inactiveCurrentStep = document.getElementById('step-' + hash);
+
+			if (currentStep === null || inactiveCurrentStep === null) {
+				return;
+			}
 
 			currentStep.classList.remove('hidden');
 			inactiveCurrentStep.classList += ' hidden';

@@ -5,3 +5,8 @@
 div[id$="_content"] .toggle-container {
 	@apply mt-6;
 }
+
+/* Show the first slide of the wizard when the URL fragment doesn't point to one. */
+#plausible-analytics-wizard .plausible-analytics-section:not(:has(:target)) > #welcome_slide {
+	@apply visible opacity-100;
+}

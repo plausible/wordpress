@@ -70,4 +70,21 @@ class Messages {
 	public static function set_additional( $message, $id, $expiration = 5 ) {
 		set_transient( self::ADDITIONAL_TRANSIENT, [ $id => $message ], $expiration );
 	}
+
+	/**
+	 * Renders an admin notice.
+	 *
+	 * @param string $message HTML, sanitized with wp_kses_post().
+	 * @param string $type    info, warning, error or success.
+	 * @param string $classes Additional CSS classes, e.g. is-dismissible.
+	 *
+	 * @return void
+	 */
+	public static function render_notice( $message, $type = 'info', $classes = '' ) {
+		?>
+		<div class="<?php echo esc_attr( trim( "notice notice-$type $classes" ) ); ?>">
+			<p><?php echo wp_kses_post( $message ); ?></p>
+		</div>
+		<?php
+	}
 }

@@ -541,12 +541,14 @@ class Upgrades {
 	public function show_ce_api_token_notice() {
 		$url = admin_url( 'options-general.php?page=plausible_analytics' );
 
-		?>
-		<div class="notice notice-warning">
-			<p><?php // translators: %s: URL to Plausible Analytics settings page.
-				echo sprintf( __( 'A plugin token for Plausible is required. Please create one from the <a href="%s">Settings screen</a> and upgrade Plausible CE if necessary.', 'plausible-analytics' ), $url ); ?></p>
-		</div>
-		<?php
+		Messages::render_notice(
+			sprintf(
+			/* translators: %s: URL to Plausible Analytics settings page. */
+				__( 'A plugin token for Plausible is required. Please create one from the <a href="%s">Settings screen</a> and upgrade Plausible CE if necessary.', 'plausible-analytics' ),
+				esc_url( $url )
+			),
+			'warning'
+		);
 	}
 
 	/**
@@ -559,11 +561,13 @@ class Upgrades {
 	public function show_cloud_api_token_notice() {
 		$url = admin_url( 'options-general.php?page=plausible_analytics' );
 
-		?>
-		<div class="notice notice-warning">
-			<p><?php // translators: %s: URL to Plausible Analytics settings page.
-				echo sprintf( __( 'Almost there! Stats tracking requires a Plausible plugin token. Create one on the <a href="%s">Settings screen</a>, and press Connect to complete setup.', 'plausible-analytics' ), $url ); ?></p>
-		</div>
-		<?php
+		Messages::render_notice(
+			sprintf(
+			/* translators: %s: URL to Plausible Analytics settings page. */
+				__( 'Almost there! Stats tracking requires a Plausible plugin token. Create one on the <a href="%s">Settings screen</a>, and press Connect to complete setup.', 'plausible-analytics' ),
+				esc_url( $url )
+			),
+			'warning'
+		);
 	}
 }

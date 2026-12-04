@@ -658,6 +658,11 @@ class API {
 							'plausible-analytics'
 						); ?>
 					</h1>
+					<!-- Kept outside the slides, so there's always a way out of the guide. -->
+					<a href="<?php echo esc_url( admin_url( 'admin-ajax.php?action=plausible_analytics_quit_wizard&_nonce=' . wp_create_nonce( 'plausible_analytics_quit_wizard' ) . '&redirect=1' ) ); ?>"
+					   class="plausible-analytics-wizard-quit inline-block mt-2 text-sm text-gray-500 dark:text-gray-300 hover:text-red-500">
+						<?php esc_html_e( 'Setup later', 'plausible-analytics' ); ?>
+					</a>
 				</div>
 				<!-- navigation -->
 				<div class="w-full max-w-4xl mt-4 mx-auto flex flex-shrink-0">

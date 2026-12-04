@@ -23,4 +23,18 @@ class MessagesTest extends TestCase {
 
 		delete_transient( Messages::ERROR_TRANSIENT );
 	}
+
+	/**
+	 * @see Messages::render_notice()
+	 * @return void
+	 */
+	public function testRenderNotice() {
+		ob_start();
+		Messages::render_notice( 'Go to <a href="https://example.com">settings</a><script>alert(1)</script>', 'warning', 'is-dismissible' );
+		$output = ob_get_clean();
+
+		$this->assertStringContainsString( '<div class="notice notice-warning is-dismissible">', $output );
+		$this->assertStringContainsString( '<a href="https://example.com">settings</a>', $output );
+		$this->assertStringNotContainsString( '<script>', $output );
+	}
 }

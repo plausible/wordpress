@@ -13,6 +13,11 @@ use Plausible\Analytics\WP\Helpers;
 
 class Actions {
 	/**
+	 * Set on activation, so the Getting Started guide opens once afterwards.
+	 */
+	const REDIRECT_TRANSIENT = 'plausible_analytics_redirect_to_wizard';
+
+	/**
 	 * Constructor.
 	 *
 	 * @since  1.0.0
@@ -23,10 +28,11 @@ class Actions {
 		add_action( 'admin_enqueue_scripts', [ $this, 'register_assets' ] );
 		add_action( 'admin_init', [ $this, 'maybe_redirect_to_wizard' ] );
 		add_action( 'admin_notices', [ $this, 'show_unconfigured_multilang_domains_notice' ] );
+		add_action( 'admin_notices', [ $this, 'show_wizard_notice' ] );
 	}
 
 	/**
-	 * Redirect to the Configuration Wizard on the first boot.
+	 * Redirect to the Configuration Wizard once, right after activation.
 	 *
 	 * @return void
 	 */
@@ -36,21 +42,59 @@ class Actions {
 			return;
 		}
 
-		// If we're already on the Settings page, there's no need to redirect.
-		if ( array_key_exists( 'page', $_GET ) && $_GET['page'] === 'plausible_analytics' ) {
+		if ( ! get_transient( self::REDIRECT_TRANSIENT ) ) {
 			return;
 		}
 
-		// Self-hosters should never be redirected to the settings screen, because the wizard isn't shown to them.
-		$wizard_done = get_option( 'plausible_analytics_wizard_done', false ) || ! empty( Helpers::get_settings()['self_hosted_domain'] );
+		delete_transient( self::REDIRECT_TRANSIENT );
 
-		if ( ! $wizard_done ) {
-			$url = admin_url( 'options-general.php?page=plausible_analytics#welcome_slide' );
-
-			wp_safe_redirect( $url );
-
-			exit;
+		// Don't interrupt bulk activations or redirect to the Settings page if we're already on it.
+		if ( isset( $_GET['activate-multi'] ) || ( isset( $_GET['page'] ) && $_GET['page'] === 'plausible_analytics' ) ) {
+			return;
 		}
+
+		if ( self::is_wizard_done() ) {
+			return;
+		}
+
+		wp_safe_redirect( admin_url( 'options-general.php?page=plausible_analytics#welcome_slide' ) );
+
+		exit;
+	}
+
+	/**
+	 * Whether the Configuration Wizard was finished or skipped.
+	 *
+	 * @return bool
+	 */
+	public static function is_wizard_done() {
+		// Self-hosters never see the wizard.
+		return get_option( 'plausible_analytics_wizard_done', false ) || ! empty( Helpers::get_settings()['self_hosted_domain'] );
+	}
+
+	/**
+	 * Links to the Configuration Wizard on other admin pages until it's finished or skipped.
+	 *
+	 * @return void
+	 */
+	public function show_wizard_notice() {
+		if ( ! current_user_can( 'manage_options' ) || self::is_wizard_done() ) {
+			return;
+		}
+
+		if ( isset( $_GET['page'] ) && $_GET['page'] === 'plausible_analytics' ) {
+			return;
+		}
+
+		$wizard_url = admin_url( 'options-general.php?page=plausible_analytics#welcome_slide' );
+
+		Messages::render_notice(
+			sprintf(
+			/* translators: %s: URL to the Getting Started guide. */
+				__( 'Plausible Analytics isn\'t set up yet. <a href="%s">Finish setting up Plausible Analytics</a>.', 'plausible-analytics' ),
+				esc_url( $wizard_url )
+			)
+		);
 	}
 
 	/**
@@ -136,17 +180,16 @@ class Actions {
 		}
 
 		$settings_url = admin_url( 'options-general.php?page=plausible_analytics' );
-		?>
-		<div id="message" class="notice notice-info is-dismissible plausible-analytics-multilang-notice">
-			<p>
-				<?php printf(
-				/* translators: 1: Multilang plugin name (e.g. WPML), 2: URL to settings page. */
-					__( 'Plausible Analytics now supports %1$s! Connect each domain in %1$s to its own Plausible Analytics dashboard on the <a href="%2$s">settings screen</a>.', 'plausible-analytics' ),
-					$multilang_plugin,
-					$settings_url
-				); ?>
-			</p>
-		</div>
-		<?php
+
+		Messages::render_notice(
+			sprintf(
+			/* translators: 1: Multilang plugin name (e.g. WPML), 2: URL to settings page. */
+				__( 'Plausible Analytics now supports %1$s! Connect each domain in %1$s to its own Plausible Analytics dashboard on the <a href="%2$s">settings screen</a>.', 'plausible-analytics' ),
+				esc_html( $multilang_plugin ),
+				esc_url( $settings_url )
+			),
+			'info',
+			'is-dismissible plausible-analytics-multilang-notice'
+		);
 	}
 }
