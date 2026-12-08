@@ -4,7 +4,7 @@ Tags: analytics, privacy, google analytics alternative, woocommerce analytics, g
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 2.6.4
+Stable tag: 2.6.5
 License: Massachusetts Institute of Technology (MIT) license
 License URI: https://opensource.org/licenses/MIT
 
