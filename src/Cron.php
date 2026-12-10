@@ -47,7 +47,11 @@ class Cron {
 	 */
 	private function init() {
 		$this->maybe_download();
-		$this->update_data_domains();
+
+		// Settings saves also run this class, so the API is only asked for the domains in the (background) cron.
+		if ( wp_doing_cron() ) {
+			$this->update_data_domains();
+		}
 	}
 
 	/**
@@ -57,6 +61,7 @@ class Cron {
 	 * @return void
 	 */
 	private function update_data_domains() {
+		$previous     = (array) get_option( self::DATA_DOMAINS_OPTION, [] );
 		$data_domains = [];
 
 		foreach ( Helpers::get_settings()['api_token'] as $key => $token ) {
@@ -74,6 +79,9 @@ class Cron {
 
 			if ( ! empty( $data_domain ) ) {
 				$data_domains[ $key ] = $data_domain;
+			} elseif ( isset( $previous[ $key ] ) ) {
+				// Keeps the last known domain when the API can't be reached. It's cleared when the token changes.
+				$data_domains[ $key ] = $previous[ $key ];
 			}
 		}
 
