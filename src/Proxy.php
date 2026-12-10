@@ -383,13 +383,14 @@ class Proxy {
 
 	/**
 	 * Returns all Plausible domains configured for this site. The multilingual plugins might not be loaded in proxy
-	 * requests, so the domains of all languages are allowed. The site's own domain is allowed too, so events keep
-	 * coming in when the Domain Name setting is outdated, e.g. after the site was renamed in Plausible.
+	 * requests, so the domains of all languages are allowed. The site's own domain and the domains Plausible returns
+	 * for the API tokens are allowed too, so events keep coming in when a Domain Name setting is outdated, e.g. after
+	 * the site was renamed in Plausible.
 	 *
 	 * @return array
 	 */
 	private function get_allowed_domains() {
-		$domains   = (array) Helpers::get_settings()['domain_name'];
+		$domains   = array_merge( (array) Helpers::get_settings()['domain_name'], array_values( (array) get_option( Cron::DATA_DOMAINS_OPTION, [] ) ) );
 		$domains[] = Helpers::get_domain();
 		$domains[] = wp_parse_url( get_option( 'home' ), PHP_URL_HOST );
 		$domains[] = wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST );

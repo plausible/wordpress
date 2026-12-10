@@ -260,7 +260,7 @@ Please make sure you make a backup of your database before updating any version 
 == Changelog ==
 
 = 2.6.6 =
-* Fixed: the proxy no longer rejects events for your site's own domain when the Domain Name setting is outdated, e.g. after renaming the site in Plausible.
+* Fixed: the proxy no longer rejects events when the Domain Name setting is outdated, e.g. after renaming the site in Plausible.
 * Added: an admin notice when the Domain Name doesn't match the domain your API token belongs to in Plausible.
 
 = 2.6.5 =
