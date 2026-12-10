@@ -8,6 +8,7 @@ namespace Plausible\Analytics\Tests\Integration\Admin;
 use Exception;
 use Plausible\Analytics\Tests\TestCase;
 use Plausible\Analytics\WP\Admin\Actions;
+use Plausible\Analytics\WP\Cron;
 use Plausible\Analytics\WP\Setup;
 
 class ActionsTest extends TestCase {
@@ -144,5 +145,78 @@ class ActionsTest extends TestCase {
 		ob_start();
 		$actions->show_wizard_notice();
 		$this->assertEmpty( ob_get_clean() );
+	}
+
+	/**
+	 * @see Actions::show_domain_mismatch_notice()
+	 * @return void
+	 */
+	public function testDomainMismatchNotice() {
+		$actions = new Actions();
+		$domains = function ( $settings ) {
+			$settings['domain_name'] = [ 'default' => 'test.dev', 'es' => 'es.test.dev' ];
+
+			return $settings;
+		};
+
+		add_filter( 'plausible_analytics_settings', $domains );
+
+		try {
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'WWW.test.dev' ] );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'test.dev', 'es' => 'renamed.dev' ] );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( '<strong>renamed.dev</strong>', $output );
+			$this->assertStringContainsString( '<strong>es.test.dev</strong>', $output );
+			$this->assertSame( 1, substr_count( $output, 'notice-warning' ) );
+
+			wp_set_current_user( 0 );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+		} finally {
+			remove_filter( 'plausible_analytics_settings', $domains );
+			delete_option( Cron::DATA_DOMAINS_OPTION );
+		}
+	}
+
+	/**
+	 * @see Actions::maybe_refresh_data_domains()
+	 * @return void
+	 */
+	public function testRefreshDataDomainsOnSettingsChange() {
+		$actions  = new Actions();
+		$settings = [ 'domain_name' => [ 'default' => 'test.dev' ], 'api_token' => [ 'default' => 'abc' ] ];
+
+		wp_clear_scheduled_hook( Cron::TASK_NAME );
+		update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'renamed.dev' ] );
+
+		try {
+			$actions->maybe_refresh_data_domains( $settings, [ 'proxy_enabled' => 'on' ] + $settings );
+
+			$this->assertNotEmpty( get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertFalse( wp_next_scheduled( Cron::TASK_NAME ) );
+
+			$actions->maybe_refresh_data_domains( $settings, [ 'domain_name' => [ 'default' => 'renamed.dev' ] ] + $settings );
+
+			$this->assertFalse( get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertNotFalse( wp_next_scheduled( Cron::TASK_NAME ) );
+		} finally {
+			wp_clear_scheduled_hook( Cron::TASK_NAME );
+			delete_option( Cron::DATA_DOMAINS_OPTION );
+		}
 	}
 }

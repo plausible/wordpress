@@ -114,6 +114,8 @@ class ProxyTest extends TestCase {
 			$this->assertTrue( $this->isValid( $event, [ 'referer' => 'http://example.org/page' ] ) );
 			$this->assertTrue( $this->isValid( $event, [ 'origin' => 'null', 'referer' => 'http://example.org/page' ] ) );
 			$this->assertTrue( $this->isValid( [ 'n' => 404 ] + $event ) );
+			// The site's own domain, e.g. when the Domain Name setting is outdated.
+			$this->assertTrue( $this->isValid( [ 'd' => 'www.example.org' ] + $event ) );
 			$this->assertTrue( $this->isValid( [ 'p' => array_fill( 0, 30, str_repeat( 'a', 2000 ) ) ] + $event ) );
 
 			// Invalid events.

@@ -313,6 +313,17 @@ class Helpers {
 	}
 
 	/**
+	 * Strips the scheme, www. and trailing slashes/dots, so domains can be compared.
+	 *
+	 * @param string $domain
+	 *
+	 * @return string
+	 */
+	public static function normalize_domain( $domain ) {
+		return rtrim( preg_replace( '/^(https?:\/\/)?(www\.)?/', '', strtolower( trim( (string) $domain ) ) ), '/.' );
+	}
+
+	/**
 	 * Returns the name of the current Plausible domain.
 	 *
 	 * @since v2.6.0 This is now mapped to language domains to provide compatibility with multilang plugins, like WPML.

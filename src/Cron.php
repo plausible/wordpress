@@ -21,6 +21,13 @@ class Cron {
 	const TASK_NAME = 'plausible_analytics_update_js';
 
 	/**
+	 * Option holding the domain of the Plausible site each API token belongs to, per language domain key.
+	 *
+	 * @var string
+	 */
+	const DATA_DOMAINS_OPTION = 'plausible_analytics_data_domains';
+
+	/**
 	 * Build class
 	 *
 	 * @return void
@@ -40,6 +47,37 @@ class Cron {
 	 */
 	private function init() {
 		$this->maybe_download();
+		$this->update_data_domains();
+	}
+
+	/**
+	 * Stores the domain of the Plausible site each API token belongs to, so a Domain Name setting that doesn't match
+	 * it (anymore) can be pointed out.
+	 *
+	 * @return void
+	 */
+	private function update_data_domains() {
+		$data_domains = [];
+
+		foreach ( Helpers::get_settings()['api_token'] as $key => $token ) {
+			if ( empty( $token ) ) {
+				continue;
+			}
+
+			$client = ( new ClientFactory( $token, $key ) )->build();
+
+			if ( ! $client instanceof Client ) {
+				continue; // @codeCoverageIgnore
+			}
+
+			$data_domain = $client->get_data_domain();
+
+			if ( ! empty( $data_domain ) ) {
+				$data_domains[ $key ] = $data_domain;
+			}
+		}
+
+		update_option( self::DATA_DOMAINS_OPTION, $data_domains );
 	}
 
 	/**

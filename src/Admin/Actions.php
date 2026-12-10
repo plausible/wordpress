@@ -9,6 +9,7 @@
 
 namespace Plausible\Analytics\WP\Admin;
 
+use Plausible\Analytics\WP\Cron;
 use Plausible\Analytics\WP\Helpers;
 
 class Actions {
@@ -29,6 +30,8 @@ class Actions {
 		add_action( 'admin_init', [ $this, 'maybe_redirect_to_wizard' ] );
 		add_action( 'admin_notices', [ $this, 'show_unconfigured_multilang_domains_notice' ] );
 		add_action( 'admin_notices', [ $this, 'show_wizard_notice' ] );
+		add_action( 'admin_notices', [ $this, 'show_domain_mismatch_notice' ] );
+		add_action( 'update_option_plausible_analytics_settings', [ $this, 'maybe_refresh_data_domains' ], 10, 2 );
 	}
 
 	/**
@@ -191,5 +194,66 @@ class Actions {
 			'info',
 			'is-dismissible plausible-analytics-multilang-notice'
 		);
+	}
+
+	/**
+	 * Shows a notice when the Domain Name setting doesn't match the domain of the site the API token belongs to, e.g.
+	 * after the site was renamed in Plausible.
+	 *
+	 * @return void
+	 */
+	public function show_domain_mismatch_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$data_domains = get_option( Cron::DATA_DOMAINS_OPTION, [] );
+
+		if ( empty( $data_domains ) || ! is_array( $data_domains ) ) {
+			return;
+		}
+
+		$domain_names = Helpers::get_settings()['domain_name'];
+
+		foreach ( $data_domains as $key => $data_domain ) {
+			$domain_name = $domain_names[ $key ] ?? '';
+
+			if ( empty( $domain_name ) || Helpers::normalize_domain( $domain_name ) === Helpers::normalize_domain( $data_domain ) ) {
+				continue;
+			}
+
+			Messages::render_notice(
+				sprintf(
+				/* translators: 1: Domain of the site in Plausible Analytics, 2: Domain Name setting, 3: URL to settings page. */
+					__( 'Your API token belongs to %1$s in Plausible Analytics, but the Domain Name is set to %2$s. Update the Domain Name and API token on the <a href="%3$s">settings screen</a>.', 'plausible-analytics' ),
+					'<strong>' . esc_html( $data_domain ) . '</strong>',
+					'<strong>' . esc_html( $domain_name ) . '</strong>',
+					esc_url( admin_url( 'options-general.php?page=plausible_analytics' ) )
+				),
+				'warning'
+			);
+		}
+	}
+
+	/**
+	 * Clears the stored Plausible domains when the Domain Name or API token changes, and has the cron fetch them again.
+	 *
+	 * @param mixed $old_settings
+	 * @param mixed $settings
+	 *
+	 * @return void
+	 */
+	public function maybe_refresh_data_domains( $old_settings, $settings ) {
+		$old_settings = (array) $old_settings;
+		$settings     = (array) $settings;
+
+		if ( ( $old_settings['domain_name'] ?? '' ) === ( $settings['domain_name'] ?? '' ) && ( $old_settings['api_token'] ?? '' ) === ( $settings['api_token'] ?? '' ) ) {
+			return;
+		}
+
+		delete_option( Cron::DATA_DOMAINS_OPTION );
+
+		// WordPress skips this if the cron is already due within 10 minutes.
+		wp_schedule_single_event( time(), Cron::TASK_NAME );
 	}
 }
