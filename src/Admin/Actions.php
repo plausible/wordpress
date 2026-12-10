@@ -207,9 +207,9 @@ class Actions {
 			return;
 		}
 
-		$data_domains = get_option( Cron::DATA_DOMAINS_OPTION, [] );
+		$data_domains = Cron::get_data_domains();
 
-		if ( empty( $data_domains ) || ! is_array( $data_domains ) ) {
+		if ( empty( $data_domains ) ) {
 			return;
 		}
 
@@ -236,7 +236,7 @@ class Actions {
 	}
 
 	/**
-	 * Clears the stored Plausible domains when the Domain Name or API token changes, and has the cron fetch them again.
+	 * Has the cron fetch the Plausible domains again when an API token changes.
 	 *
 	 * @param mixed $old_settings
 	 * @param mixed $settings
@@ -244,14 +244,9 @@ class Actions {
 	 * @return void
 	 */
 	public function maybe_refresh_data_domains( $old_settings, $settings ) {
-		$old_settings = (array) $old_settings;
-		$settings     = (array) $settings;
-
-		if ( ( $old_settings['domain_name'] ?? '' ) === ( $settings['domain_name'] ?? '' ) && ( $old_settings['api_token'] ?? '' ) === ( $settings['api_token'] ?? '' ) ) {
+		if ( ( ( (array) $old_settings )['api_token'] ?? '' ) === ( ( (array) $settings )['api_token'] ?? '' ) ) {
 			return;
 		}
-
-		delete_option( Cron::DATA_DOMAINS_OPTION );
 
 		// WordPress skips this if the cron is already due within 10 minutes.
 		wp_schedule_single_event( time(), Cron::TASK_NAME );

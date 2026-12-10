@@ -29,20 +29,27 @@ class CronTest extends TestCase {
 	 */
 	public function testDataDomainsAreOnlyUpdatedInCron() {
 		add_filter( 'plausible_analytics_settings', [ $this, 'setUnreachableApi' ] );
-		update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'renamed.dev', 'nl' => 'removed.dev' ] );
+		$stored = [
+			'default' => [ 'token' => md5( 'plausible-plugin-test' ), 'domain' => 'renamed.dev' ],
+			'es'      => [ 'token' => md5( 'replaced-token' ), 'domain' => 'replaced.dev' ],
+			'nl'      => [ 'token' => md5( 'removed-token' ), 'domain' => 'removed.dev' ],
+		];
+
+		update_option( Cron::DATA_DOMAINS_OPTION, $stored );
 
 		try {
 			// Settings saves don't make API requests for the domains.
 			new Cron();
 
-			$this->assertEquals( [ 'default' => 'renamed.dev', 'nl' => 'removed.dev' ], get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertEquals( $stored, get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertEquals( [ 'default' => 'renamed.dev' ], Cron::get_data_domains() );
 
 			add_filter( 'wp_doing_cron', '__return_true' );
 
-			// Known domains are kept when the API can't be reached, domains of removed tokens aren't.
+			// Known domains are kept when the API can't be reached, domains of replaced or removed tokens aren't.
 			new Cron();
 
-			$this->assertEquals( [ 'default' => 'renamed.dev' ], get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertEquals( [ 'default' => $stored['default'] ], get_option( Cron::DATA_DOMAINS_OPTION ) );
 		} finally {
 			remove_filter( 'wp_doing_cron', '__return_true' );
 			remove_filter( 'plausible_analytics_settings', [ $this, 'setUnreachableApi' ] );

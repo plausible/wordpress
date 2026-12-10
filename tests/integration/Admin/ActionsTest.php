@@ -155,6 +155,7 @@ class ActionsTest extends TestCase {
 		$actions = new Actions();
 		$domains = function ( $settings ) {
 			$settings['domain_name'] = [ 'default' => 'test.dev', 'es' => 'es.test.dev' ];
+			$settings['api_token']   = [ 'default' => 'token', 'es' => 'token-es' ];
 
 			return $settings;
 		};
@@ -166,13 +167,26 @@ class ActionsTest extends TestCase {
 			$actions->show_domain_mismatch_notice();
 			$this->assertEmpty( ob_get_clean() );
 
-			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'WWW.test.dev' ] );
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => [ 'token' => md5( 'token' ), 'domain' => 'WWW.test.dev' ] ] );
 
 			ob_start();
 			$actions->show_domain_mismatch_notice();
 			$this->assertEmpty( ob_get_clean() );
 
-			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'test.dev', 'es' => 'renamed.dev' ] );
+			// Domains of a replaced token are ignored.
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'es' => [ 'token' => md5( 'old-token-es' ), 'domain' => 'renamed.dev' ] ] );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			update_option(
+				Cron::DATA_DOMAINS_OPTION,
+				[
+					'default' => [ 'token' => md5( 'token' ), 'domain' => 'test.dev' ],
+					'es'      => [ 'token' => md5( 'token-es' ), 'domain' => 'renamed.dev' ],
+				]
+			);
 
 			ob_start();
 			$actions->show_domain_mismatch_notice();
@@ -197,26 +211,22 @@ class ActionsTest extends TestCase {
 	 * @see Actions::maybe_refresh_data_domains()
 	 * @return void
 	 */
-	public function testRefreshDataDomainsOnSettingsChange() {
+	public function testRefreshDataDomainsOnTokenChange() {
 		$actions  = new Actions();
 		$settings = [ 'domain_name' => [ 'default' => 'test.dev' ], 'api_token' => [ 'default' => 'abc' ] ];
 
 		wp_clear_scheduled_hook( Cron::TASK_NAME );
-		update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => 'renamed.dev' ] );
 
 		try {
-			$actions->maybe_refresh_data_domains( $settings, [ 'proxy_enabled' => 'on' ] + $settings );
-
-			$this->assertNotEmpty( get_option( Cron::DATA_DOMAINS_OPTION ) );
-			$this->assertFalse( wp_next_scheduled( Cron::TASK_NAME ) );
-
 			$actions->maybe_refresh_data_domains( $settings, [ 'domain_name' => [ 'default' => 'renamed.dev' ] ] + $settings );
 
-			$this->assertFalse( get_option( Cron::DATA_DOMAINS_OPTION ) );
+			$this->assertFalse( wp_next_scheduled( Cron::TASK_NAME ) );
+
+			$actions->maybe_refresh_data_domains( $settings, [ 'api_token' => [ 'default' => 'def' ] ] + $settings );
+
 			$this->assertNotFalse( wp_next_scheduled( Cron::TASK_NAME ) );
 		} finally {
 			wp_clear_scheduled_hook( Cron::TASK_NAME );
-			delete_option( Cron::DATA_DOMAINS_OPTION );
 		}
 	}
 }

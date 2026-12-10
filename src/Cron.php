@@ -28,6 +28,37 @@ class Cron {
 	const DATA_DOMAINS_OPTION = 'plausible_analytics_data_domains';
 
 	/**
+	 * Returns the domains Plausible returned for the current API tokens, per language domain key. Domains stored for a
+	 * token that has since been replaced are left out.
+	 *
+	 * @return array
+	 */
+	public static function get_data_domains() {
+		$stored  = (array) get_option( self::DATA_DOMAINS_OPTION, [] );
+		$tokens  = Helpers::get_settings()['api_token'];
+		$domains = [];
+
+		foreach ( $stored as $key => $entry ) {
+			if ( ! empty( $tokens[ $key ] ) && isset( $entry['token'], $entry['domain'] ) && $entry['token'] === self::hash_token( $tokens[ $key ] ) ) {
+				$domains[ $key ] = $entry['domain'];
+			}
+		}
+
+		return $domains;
+	}
+
+	/**
+	 * Identifies a token in the stored domains, without storing the token itself again.
+	 *
+	 * @param string $token
+	 *
+	 * @return string
+	 */
+	private static function hash_token( $token ) {
+		return md5( (string) $token );
+	}
+
+	/**
 	 * Build class
 	 *
 	 * @return void
@@ -61,7 +92,7 @@ class Cron {
 	 * @return void
 	 */
 	private function update_data_domains() {
-		$previous     = (array) get_option( self::DATA_DOMAINS_OPTION, [] );
+		$previous     = self::get_data_domains();
 		$data_domains = [];
 
 		foreach ( Helpers::get_settings()['api_token'] as $key => $token ) {
@@ -77,11 +108,13 @@ class Cron {
 
 			$data_domain = $client->get_data_domain();
 
+			// Keeps the last known domain of this token when the API can't be reached.
+			if ( empty( $data_domain ) ) {
+				$data_domain = $previous[ $key ] ?? '';
+			}
+
 			if ( ! empty( $data_domain ) ) {
-				$data_domains[ $key ] = $data_domain;
-			} elseif ( isset( $previous[ $key ] ) ) {
-				// Keeps the last known domain when the API can't be reached. It's cleared when the token changes.
-				$data_domains[ $key ] = $previous[ $key ];
+				$data_domains[ $key ] = [ 'token' => self::hash_token( $token ), 'domain' => $data_domain ];
 			}
 		}
 
