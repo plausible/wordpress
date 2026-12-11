@@ -192,7 +192,8 @@ class ActionsTest extends TestCase {
 			$actions->show_domain_mismatch_notice();
 			$output = ob_get_clean();
 
-			$this->assertStringContainsString( 'Your API token is set to a different site than your Domain Name.', $output );
+			$this->assertStringContainsString( 'Your Plausible Analytics API token is for a different site than your Domain Name.', $output );
+			$this->assertStringContainsString( 'href="' . admin_url( 'options-general.php?page=plausible_analytics' ) . '"', $output );
 			$this->assertSame( 1, substr_count( $output, 'notice-warning' ) );
 
 			// Mismatches in several languages show one notice.

@@ -224,7 +224,11 @@ class Actions {
 
 			// One notice covers all language domains, since its text doesn't name them.
 			Messages::render_notice(
-				__( 'Your API token is set to a different site than your Domain Name. Please update the Domain Name or the API token so they match.', 'plausible-analytics' ),
+				sprintf(
+				/* translators: %s: URL to the settings page. */
+					__( 'Your Plausible Analytics API token is for a different site than your Domain Name. Please update the <a href="%1$s">Domain Name</a> or the <a href="%1$s">API token</a> so they match.', 'plausible-analytics' ),
+					esc_url( admin_url( 'options-general.php?page=plausible_analytics' ) )
+				),
 				'warning'
 			);
 
