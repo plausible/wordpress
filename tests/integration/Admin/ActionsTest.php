@@ -192,9 +192,21 @@ class ActionsTest extends TestCase {
 			$actions->show_domain_mismatch_notice();
 			$output = ob_get_clean();
 
-			$this->assertStringContainsString( '<strong>renamed.dev</strong>', $output );
-			$this->assertStringContainsString( '<strong>es.test.dev</strong>', $output );
+			$this->assertStringContainsString( 'Your API token is set to a different site than your Domain Name.', $output );
 			$this->assertSame( 1, substr_count( $output, 'notice-warning' ) );
+
+			// Mismatches in several languages show one notice.
+			update_option(
+				Cron::DATA_DOMAINS_OPTION,
+				[
+					'default' => [ 'token' => md5( 'token' ), 'domain' => 'renamed.dev' ],
+					'es'      => [ 'token' => md5( 'token-es' ), 'domain' => 'renamed.dev' ],
+				]
+			);
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertSame( 1, substr_count( ob_get_clean(), 'notice-warning' ) );
 
 			wp_set_current_user( 0 );
 

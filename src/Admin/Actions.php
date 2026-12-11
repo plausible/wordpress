@@ -222,16 +222,13 @@ class Actions {
 				continue;
 			}
 
+			// One notice covers all language domains, since its text doesn't name them.
 			Messages::render_notice(
-				sprintf(
-				/* translators: 1: Domain of the site in Plausible Analytics, 2: Domain Name setting, 3: URL to settings page. */
-					__( 'Your API token belongs to %1$s in Plausible Analytics, but the Domain Name is set to %2$s. Update the Domain Name and API token on the <a href="%3$s">settings screen</a>.', 'plausible-analytics' ),
-					'<strong>' . esc_html( $data_domain ) . '</strong>',
-					'<strong>' . esc_html( $domain_name ) . '</strong>',
-					esc_url( admin_url( 'options-general.php?page=plausible_analytics' ) )
-				),
+				__( 'Your API token is set to a different site than your Domain Name. Please update the Domain Name or the API token so they match.', 'plausible-analytics' ),
 				'warning'
 			);
+
+			return;
 		}
 	}
 
