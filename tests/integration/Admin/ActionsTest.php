@@ -8,6 +8,7 @@ namespace Plausible\Analytics\Tests\Integration\Admin;
 use Exception;
 use Plausible\Analytics\Tests\TestCase;
 use Plausible\Analytics\WP\Admin\Actions;
+use Plausible\Analytics\WP\Cron;
 use Plausible\Analytics\WP\Setup;
 
 class ActionsTest extends TestCase {
@@ -144,5 +145,100 @@ class ActionsTest extends TestCase {
 		ob_start();
 		$actions->show_wizard_notice();
 		$this->assertEmpty( ob_get_clean() );
+	}
+
+	/**
+	 * @see Actions::show_domain_mismatch_notice()
+	 * @return void
+	 */
+	public function testDomainMismatchNotice() {
+		$actions = new Actions();
+		$domains = function ( $settings ) {
+			$settings['domain_name'] = [ 'default' => 'test.dev', 'es' => 'es.test.dev' ];
+			$settings['api_token']   = [ 'default' => 'token', 'es' => 'token-es' ];
+
+			return $settings;
+		};
+
+		add_filter( 'plausible_analytics_settings', $domains );
+
+		try {
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'default' => [ 'token' => md5( 'token' ), 'domain' => 'WWW.test.dev' ] ] );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			// Domains of a replaced token are ignored.
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'es' => [ 'token' => md5( 'old-token-es' ), 'domain' => 'renamed.dev' ] ] );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+
+			update_option(
+				Cron::DATA_DOMAINS_OPTION,
+				[
+					'default' => [ 'token' => md5( 'token' ), 'domain' => 'test.dev' ],
+					'es'      => [ 'token' => md5( 'token-es' ), 'domain' => 'renamed.dev' ],
+				]
+			);
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( 'Your API token is set to a different site than your Domain Name.', $output );
+			$this->assertSame( 1, substr_count( $output, 'notice-warning' ) );
+
+			// Mismatches in several languages show one notice.
+			update_option(
+				Cron::DATA_DOMAINS_OPTION,
+				[
+					'default' => [ 'token' => md5( 'token' ), 'domain' => 'renamed.dev' ],
+					'es'      => [ 'token' => md5( 'token-es' ), 'domain' => 'renamed.dev' ],
+				]
+			);
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertSame( 1, substr_count( ob_get_clean(), 'notice-warning' ) );
+
+			wp_set_current_user( 0 );
+
+			ob_start();
+			$actions->show_domain_mismatch_notice();
+			$this->assertEmpty( ob_get_clean() );
+		} finally {
+			remove_filter( 'plausible_analytics_settings', $domains );
+			delete_option( Cron::DATA_DOMAINS_OPTION );
+		}
+	}
+
+	/**
+	 * @see Actions::maybe_refresh_data_domains()
+	 * @return void
+	 */
+	public function testRefreshDataDomainsOnTokenChange() {
+		$actions  = new Actions();
+		$settings = [ 'domain_name' => [ 'default' => 'test.dev' ], 'api_token' => [ 'default' => 'abc' ] ];
+
+		wp_clear_scheduled_hook( Cron::TASK_NAME );
+
+		try {
+			$actions->maybe_refresh_data_domains( $settings, [ 'domain_name' => [ 'default' => 'renamed.dev' ] ] + $settings );
+
+			$this->assertFalse( wp_next_scheduled( Cron::TASK_NAME ) );
+
+			$actions->maybe_refresh_data_domains( $settings, [ 'api_token' => [ 'default' => 'def' ] ] + $settings );
+
+			$this->assertNotFalse( wp_next_scheduled( Cron::TASK_NAME ) );
+		} finally {
+			wp_clear_scheduled_hook( Cron::TASK_NAME );
+		}
 	}
 }

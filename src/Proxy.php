@@ -363,7 +363,10 @@ class Proxy {
 			}
 		}
 
-		return in_array( $this->normalize_domain( $event['d'] ), $this->get_allowed_domains(), true ) && $this->is_allowed_host( $event['u'] );
+		// The domains Plausible returns for the API tokens are only used for this check, not for the hosts events come from.
+		$domains = array_merge( $this->get_allowed_domains(), array_map( [ $this, 'normalize_domain' ], Cron::get_data_domains() ) );
+
+		return in_array( $this->normalize_domain( $event['d'] ), $domains, true ) && $this->is_allowed_host( $event['u'] );
 	}
 
 	/**
@@ -383,13 +386,16 @@ class Proxy {
 
 	/**
 	 * Returns all Plausible domains configured for this site. The multilingual plugins might not be loaded in proxy
-	 * requests, so the domains of all languages are allowed.
+	 * requests, so the domains of all languages are allowed. The site's own domain is allowed too, so events keep
+	 * coming in when a Domain Name setting is outdated, e.g. after the site was renamed in Plausible.
 	 *
 	 * @return array
 	 */
 	private function get_allowed_domains() {
 		$domains   = (array) Helpers::get_settings()['domain_name'];
 		$domains[] = Helpers::get_domain();
+		$domains[] = wp_parse_url( get_option( 'home' ), PHP_URL_HOST );
+		$domains[] = wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST );
 		$domains   = (array) apply_filters( 'plausible_analytics_proxy_allowed_domains', array_values( array_filter( $domains ) ) );
 
 		return array_map( [ $this, 'normalize_domain' ], $domains );
@@ -432,7 +438,7 @@ class Proxy {
 	 * @return string
 	 */
 	private function normalize_domain( $domain ) {
-		return rtrim( preg_replace( '/^(https?:\/\/)?(www\.)?/', '', strtolower( trim( (string) $domain ) ) ), '/.' );
+		return Helpers::normalize_domain( $domain );
 	}
 
 	/**

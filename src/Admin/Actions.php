@@ -9,6 +9,7 @@
 
 namespace Plausible\Analytics\WP\Admin;
 
+use Plausible\Analytics\WP\Cron;
 use Plausible\Analytics\WP\Helpers;
 
 class Actions {
@@ -29,6 +30,8 @@ class Actions {
 		add_action( 'admin_init', [ $this, 'maybe_redirect_to_wizard' ] );
 		add_action( 'admin_notices', [ $this, 'show_unconfigured_multilang_domains_notice' ] );
 		add_action( 'admin_notices', [ $this, 'show_wizard_notice' ] );
+		add_action( 'admin_notices', [ $this, 'show_domain_mismatch_notice' ] );
+		add_action( 'update_option_plausible_analytics_settings', [ $this, 'maybe_refresh_data_domains' ], 10, 2 );
 	}
 
 	/**
@@ -191,5 +194,58 @@ class Actions {
 			'info',
 			'is-dismissible plausible-analytics-multilang-notice'
 		);
+	}
+
+	/**
+	 * Shows a notice when the Domain Name setting doesn't match the domain of the site the API token belongs to, e.g.
+	 * after the site was renamed in Plausible.
+	 *
+	 * @return void
+	 */
+	public function show_domain_mismatch_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$data_domains = Cron::get_data_domains();
+
+		if ( empty( $data_domains ) ) {
+			return;
+		}
+
+		$domain_names = Helpers::get_settings()['domain_name'];
+
+		foreach ( $data_domains as $key => $data_domain ) {
+			$domain_name = $domain_names[ $key ] ?? '';
+
+			if ( empty( $domain_name ) || Helpers::normalize_domain( $domain_name ) === Helpers::normalize_domain( $data_domain ) ) {
+				continue;
+			}
+
+			// One notice covers all language domains, since its text doesn't name them.
+			Messages::render_notice(
+				__( 'Your API token is set to a different site than your Domain Name. Please update the Domain Name or the API token so they match.', 'plausible-analytics' ),
+				'warning'
+			);
+
+			return;
+		}
+	}
+
+	/**
+	 * Has the cron fetch the Plausible domains again when an API token changes.
+	 *
+	 * @param mixed $old_settings
+	 * @param mixed $settings
+	 *
+	 * @return void
+	 */
+	public function maybe_refresh_data_domains( $old_settings, $settings ) {
+		if ( ( ( (array) $old_settings )['api_token'] ?? '' ) === ( ( (array) $settings )['api_token'] ?? '' ) ) {
+			return;
+		}
+
+		// WordPress skips this if the cron is already due within 10 minutes.
+		wp_schedule_single_event( time(), Cron::TASK_NAME );
 	}
 }

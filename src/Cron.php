@@ -21,6 +21,44 @@ class Cron {
 	const TASK_NAME = 'plausible_analytics_update_js';
 
 	/**
+	 * Option holding the domain of the Plausible site each API token belongs to, per language domain key.
+	 *
+	 * @var string
+	 */
+	const DATA_DOMAINS_OPTION = 'plausible_analytics_data_domains';
+
+	/**
+	 * Returns the domains Plausible returned for the current API tokens, per language domain key. Domains stored for a
+	 * token that has since been replaced are left out.
+	 *
+	 * @return array
+	 */
+	public static function get_data_domains() {
+		$stored  = (array) get_option( self::DATA_DOMAINS_OPTION, [] );
+		$tokens  = Helpers::get_settings()['api_token'];
+		$domains = [];
+
+		foreach ( $stored as $key => $entry ) {
+			if ( ! empty( $tokens[ $key ] ) && isset( $entry['token'], $entry['domain'] ) && $entry['token'] === self::hash_token( $tokens[ $key ] ) ) {
+				$domains[ $key ] = $entry['domain'];
+			}
+		}
+
+		return $domains;
+	}
+
+	/**
+	 * Identifies a token in the stored domains, without storing the token itself again.
+	 *
+	 * @param string $token
+	 *
+	 * @return string
+	 */
+	private static function hash_token( $token ) {
+		return md5( (string) $token );
+	}
+
+	/**
 	 * Build class
 	 *
 	 * @return void
@@ -40,6 +78,47 @@ class Cron {
 	 */
 	private function init() {
 		$this->maybe_download();
+
+		// Settings saves also run this class, so the API is only asked for the domains in the (background) cron.
+		if ( wp_doing_cron() ) {
+			$this->update_data_domains();
+		}
+	}
+
+	/**
+	 * Stores the domain of the Plausible site each API token belongs to, so a Domain Name setting that doesn't match
+	 * it (anymore) can be pointed out.
+	 *
+	 * @return void
+	 */
+	private function update_data_domains() {
+		$previous     = self::get_data_domains();
+		$data_domains = [];
+
+		foreach ( Helpers::get_settings()['api_token'] as $key => $token ) {
+			if ( empty( $token ) ) {
+				continue;
+			}
+
+			$client = ( new ClientFactory( $token, $key ) )->build();
+
+			if ( ! $client instanceof Client ) {
+				continue; // @codeCoverageIgnore
+			}
+
+			$data_domain = $client->get_data_domain();
+
+			// Keeps the last known domain of this token when the API can't be reached.
+			if ( empty( $data_domain ) ) {
+				$data_domain = $previous[ $key ] ?? '';
+			}
+
+			if ( ! empty( $data_domain ) ) {
+				$data_domains[ $key ] = [ 'token' => self::hash_token( $token ), 'domain' => $data_domain ];
+			}
+		}
+
+		update_option( self::DATA_DOMAINS_OPTION, $data_domains );
 	}
 
 	/**

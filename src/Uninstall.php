@@ -87,6 +87,7 @@ class Uninstall {
 		delete_option( 'plausible_analytics_proxy_speed_module_installed' );
 		delete_option( 'plausible_analytics_proxy_speed_module_pending' );
 		delete_option( 'plausible_analytics_tracker_id' );
+		delete_option( 'plausible_analytics_data_domains' );
 		delete_option( 'plausible_analytics_api_token_caps' );
 		delete_option( 'plausible_analytics_wizard_done' );
 		delete_option( 'plausible_analytics_multilang_notice_dismissed' );

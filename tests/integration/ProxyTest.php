@@ -6,6 +6,7 @@
 namespace Plausible\Analytics\Tests\Integration;
 
 use Plausible\Analytics\Tests\TestCase;
+use Plausible\Analytics\WP\Cron;
 use Plausible\Analytics\WP\Helpers;
 use Plausible\Analytics\WP\Proxy;
 
@@ -114,6 +115,20 @@ class ProxyTest extends TestCase {
 			$this->assertTrue( $this->isValid( $event, [ 'referer' => 'http://example.org/page' ] ) );
 			$this->assertTrue( $this->isValid( $event, [ 'origin' => 'null', 'referer' => 'http://example.org/page' ] ) );
 			$this->assertTrue( $this->isValid( [ 'n' => 404 ] + $event ) );
+			// The site's own domain, e.g. when the Domain Name setting is outdated.
+			$this->assertTrue( $this->isValid( [ 'd' => 'www.example.org' ] + $event ) );
+			$this->assertFalse( $this->isValid( [ 'd' => 'renamed-es.test.dev' ] + $event ) );
+
+			// The domains Plausible returns for the API tokens, e.g. when a language domain was renamed.
+			add_filter( 'plausible_analytics_settings', [ $this, 'setLanguageTokens' ] );
+			update_option( Cron::DATA_DOMAINS_OPTION, [ 'es' => [ 'token' => md5( 'token-es' ), 'domain' => 'renamed-es.test.dev' ] ] );
+
+			$this->assertTrue( $this->isValid( [ 'd' => 'renamed-es.test.dev' ] + $event ) );
+			// They're not accepted as the hosts events come from.
+			$this->assertFalse( $this->isValid( [ 'd' => 'renamed-es.test.dev', 'u' => 'https://renamed-es.test.dev/' ] + $event, [ 'origin' => 'https://renamed-es.test.dev' ] ) );
+
+			remove_filter( 'plausible_analytics_settings', [ $this, 'setLanguageTokens' ] );
+			delete_option( Cron::DATA_DOMAINS_OPTION );
 			$this->assertTrue( $this->isValid( [ 'p' => array_fill( 0, 30, str_repeat( 'a', 2000 ) ) ] + $event ) );
 
 			// Invalid events.
@@ -137,6 +152,8 @@ class ProxyTest extends TestCase {
 		} finally {
 			remove_filter( 'plausible_analytics_proxy_require_same_site', '__return_false' );
 			remove_filter( 'plausible_analytics_settings', [ $this, 'setLanguageDomains' ] );
+			remove_filter( 'plausible_analytics_settings', [ $this, 'setLanguageTokens' ] );
+			delete_option( Cron::DATA_DOMAINS_OPTION );
 			unset( $_SERVER['HTTP_HOST'] );
 		}
 	}
@@ -220,6 +237,17 @@ class ProxyTest extends TestCase {
 	 */
 	public function setLanguageDomains( $settings ) {
 		$settings['domain_name'] = [ 'default' => 'test.dev', 'es' => 'es.test.dev' ];
+
+		return $settings;
+	}
+
+	/**
+	 * @param $settings
+	 *
+	 * @return mixed
+	 */
+	public function setLanguageTokens( $settings ) {
+		$settings['api_token'] = [ 'default' => 'token', 'es' => 'token-es' ];
 
 		return $settings;
 	}
