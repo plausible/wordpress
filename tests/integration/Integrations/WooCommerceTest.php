@@ -166,9 +166,10 @@ class WooCommerceTest extends TestCase {
 			$_SERVER['HTTP_REFERER'] = $referer;
 
 			$class = $this->getMockBuilder( WooCommerce::class )
-			              ->onlyMethods( [ 'track_add_to_cart' ] )
+			              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 			              ->setConstructorArgs( [ false ] )
 			              ->getMock();
+			$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
 			$class->expects( $this->exactly( $expected ) )->method( 'track_add_to_cart' );
 
 			$class->track_direct_add_to_cart();
@@ -179,9 +180,10 @@ class WooCommerceTest extends TestCase {
 		$_SERVER['HTTP_REFERER']      = home_url( '/shop/' );
 
 		$class = $this->getMockBuilder( WooCommerce::class )
-		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 		              ->setConstructorArgs( [ false ] )
 		              ->getMock();
+		$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
 		$class->expects( $this->once() )->method( 'track_add_to_cart' );
 
 		$class->track_direct_add_to_cart();
@@ -192,9 +194,10 @@ class WooCommerceTest extends TestCase {
 		$_GET['utm_source']      = '0';
 
 		$class = $this->getMockBuilder( WooCommerce::class )
-		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 		              ->setConstructorArgs( [ false ] )
 		              ->getMock();
+		$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
 		$class->expects( $this->once() )->method( 'track_add_to_cart' );
 
 		$class->track_direct_add_to_cart();
@@ -204,9 +207,10 @@ class WooCommerceTest extends TestCase {
 		add_filter( 'plausible_analytics_woocommerce_track_direct_add_to_cart', '__return_true' );
 
 		$class = $this->getMockBuilder( WooCommerce::class )
-		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 		              ->setConstructorArgs( [ false ] )
 		              ->getMock();
+		$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
 		$class->expects( $this->once() )->method( 'track_add_to_cart' );
 
 		$class->track_direct_add_to_cart();
@@ -230,9 +234,10 @@ class WooCommerceTest extends TestCase {
 			when( 'wc_get_product' )->justReturn( $this->createProductStub( $status ) );
 
 			$class = $this->getMockBuilder( WooCommerce::class )
-			              ->onlyMethods( [ 'track_add_to_cart' ] )
+			              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 			              ->setConstructorArgs( [ false ] )
 			              ->getMock();
+			$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
 			$class->expects( $this->exactly( $expected ) )->method( 'track_add_to_cart' );
 
 			$class->track_direct_add_to_cart();
@@ -241,9 +246,34 @@ class WooCommerceTest extends TestCase {
 		when( 'wc_get_product' )->justReturn( false );
 
 		$class = $this->getMockBuilder( WooCommerce::class )
-		              ->onlyMethods( [ 'track_add_to_cart' ] )
+		              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
 		              ->setConstructorArgs( [ false ] )
 		              ->getMock();
+		$class->method( 'get_wc_cart' )->willReturn( $this->getMockBuilder( 'WC_Cart' )->getMock() );
+		$class->expects( $this->never() )->method( 'track_add_to_cart' );
+
+		$class->track_direct_add_to_cart();
+
+		unset( $_REQUEST['add-to-cart'], $_SERVER['HTTP_REFERER'] );
+	}
+
+	/**
+	 * Direct add to cart requests without a cart (e.g. REST requests) aren't tracked.
+	 *
+	 * @return void
+	 */
+	public function testTrackDirectAddToCartRequiresCart() {
+		$_REQUEST['add-to-cart'] = '12';
+		$_SERVER['HTTP_REFERER'] = home_url( '/shop/' );
+
+		when( 'wc_get_permalink_structure' )->justReturn( [ 'product_base' => 'product' ] );
+		when( 'wc_get_product' )->justReturn( $this->createProductStub( 'publish' ) );
+
+		$class = $this->getMockBuilder( WooCommerce::class )
+		              ->onlyMethods( [ 'track_add_to_cart', 'get_wc_cart' ] )
+		              ->setConstructorArgs( [ false ] )
+		              ->getMock();
+		$class->method( 'get_wc_cart' )->willReturn( null );
 		$class->expects( $this->never() )->method( 'track_add_to_cart' );
 
 		$class->track_direct_add_to_cart();
