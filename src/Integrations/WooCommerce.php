@@ -262,6 +262,11 @@ class WooCommerce {
 			return;
 		}
 
+		// WooCommerce doesn't load the cart on e.g. REST requests, so nothing is added to it.
+		if ( ! $this->get_wc_cart() ) {
+			return;
+		}
+
 		$product_id = absint( wp_unslash( $_REQUEST['add-to-cart'] ) );
 		$product    = wc_get_product( $product_id );
 

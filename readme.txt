@@ -264,6 +264,7 @@ Please make sure you make a backup of your database before updating any version 
 * Added: an admin notice when the Domain Name doesn't match the domain your API token belongs to in Plausible.
 * Fixed: searching from a search results page no longer nests the previous search_source in the search address.
 * Fixed: turning off an Enhanced Measurement or integration no longer deletes goals that already existed in Plausible before the plugin created them.
+* Fixed: direct add to cart links no longer cause a fatal error on REST requests, where WooCommerce doesn't load the cart.
 
 = 2.6.5 =
 * Fixed: the user_logged_in property followed the "Authors and categories" option instead of "Logged-in user status".
