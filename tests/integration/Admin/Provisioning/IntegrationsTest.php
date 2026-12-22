@@ -117,6 +117,49 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * A goal deleted while dismantling an outdated funnel no longer counts as returned, so it isn't seen as present.
+	 *
+	 * @see Integrations::maybe_dismantle_outdated_funnel()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testDismantleOutdatedFunnelForgetsDeletedGoals() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_funnels', 'delete_goal' ] )->getMock();
+		$client->method( 'get_funnels' )->willReturn(
+			[
+				[
+					'funnel' => [
+						'name'  => 'Woo Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 7, 'display_name' => 'Visit /product*' ] ],
+							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
+						],
+					],
+				],
+			]
+		);
+		$client->method( 'delete_goal' )->willReturn( true );
+
+		$provisioning = $this->getMockBuilder( Provisioning::class )
+		                     ->setConstructorArgs( [ $client ] )
+		                     ->onlyMethods( [ 'forget_returned_goal_name' ] )
+		                     ->getMock();
+		$provisioning->expects( $this->once() )->method( 'forget_returned_goal_name' )->with( 'default', 'Visit /product*' );
+
+		$integrations = new Integrations( $provisioning );
+		$method       = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
+		$method->setAccessible( true );
+
+		try {
+			$method->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, [ 'default' => [ 7 => 'Visit /product*' ] ] );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * The goal path is the event goal's URI, i.e. everything after the "Visit " prefix, with a single leading slash.
 	 *
 	 * @see Integrations::get_goal_path()

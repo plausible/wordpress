@@ -232,7 +232,7 @@ class Provisioning {
 		if ( ! array_key_exists( $key, $this->existing_goal_ids ) ) {
 			$goals = $client->get_goals();
 
-			$this->existing_goal_ids[ $key ] = $goals === false ? false : array_map( 'intval', array_filter( array_column( array_column( $goals, 'goal' ), 'id' ) ) );
+			$this->existing_goal_ids[ $key ] = ! is_array( $goals ) ? false : array_map( 'intval', array_filter( array_column( array_column( $goals, 'goal' ), 'id' ) ) );
 		}
 
 		return $this->existing_goal_ids[ $key ];
@@ -248,6 +248,18 @@ class Provisioning {
 	 */
 	public function get_returned_goal_names( $key ) {
 		return $this->returned_goal_names[ $key ] ?? [];
+	}
+
+	/**
+	 * Removes a goal that was deleted later in this request from the returned goal names.
+	 *
+	 * @param string $key
+	 * @param string $name
+	 *
+	 * @return void
+	 */
+	public function forget_returned_goal_name( $key, $name ) {
+		$this->returned_goal_names[ $key ] = array_values( array_diff( $this->returned_goal_names[ $key ] ?? [], [ $name ] ) );
 	}
 
 	/**

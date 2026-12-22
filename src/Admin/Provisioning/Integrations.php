@@ -184,6 +184,7 @@ class Integrations {
 
 				if ( $id && $client->delete_goal( $id ) ) {
 					unset( $all_ids[ $key ][ $id ] );
+					$this->provisioning->forget_returned_goal_name( $key, (string) ( $step['goal']['display_name'] ?? '' ) );
 				}
 			}
 

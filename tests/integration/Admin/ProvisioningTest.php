@@ -140,6 +140,24 @@ class ProvisioningTest extends TestCase {
 	}
 
 	/**
+	 * @see Provisioning::forget_returned_goal_name()
+	 * @throws \ReflectionException
+	 */
+	public function testForgetReturnedGoalName() {
+		$class    = new Provisioning( $this->getMockBuilder( Client::class )->getMock() );
+		$property = new \ReflectionProperty( Provisioning::class, 'returned_goal_names' );
+		$property->setAccessible( true );
+		$property->setValue( $class, [ 'default' => [ 'Visit /product*', 'Visit /de/product*' ] ] );
+
+		$class->forget_returned_goal_name( 'default', 'Visit /product*' );
+
+		$this->assertEquals( [ 'Visit /de/product*' ], $class->get_returned_goal_names( 'default' ) );
+
+		$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+		$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+	}
+
+	/**
 	 * Creates the response of the get-or-create Goals endpoint, holding goals 111, 222, 333 and 444.
 	 *
 	 * @return Client\Model\GoalListResponse
