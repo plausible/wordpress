@@ -160,7 +160,8 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
-	 * Dismantling an outdated funnel only deletes the goals the plugin created, not goals that already existed.
+	 * An outdated funnel isn't dismantled when deleting the goals the plugin created wouldn't remove it, so goals that
+	 * already existed are kept and the funnel keeps all its steps.
 	 *
 	 * @see Integrations::maybe_dismantle_outdated_funnel()
 	 * @return void
@@ -182,7 +183,7 @@ class IntegrationsTest extends TestCase {
 				],
 			]
 		);
-		$client->expects( $this->once() )->method( 'delete_goal' )->with( 7 )->willReturn( true );
+		$client->expects( $this->never() )->method( 'delete_goal' );
 
 		$integrations = new Integrations( new Provisioning( $client ) );
 		$method       = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
@@ -191,7 +192,7 @@ class IntegrationsTest extends TestCase {
 		try {
 			$all_ids = $method->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, [ 'default' => [ 7 => 'Woo Add to Cart' ] ] );
 
-			$this->assertSame( [ 'default' => [] ], $all_ids );
+			$this->assertSame( [ 'default' => [ 7 => 'Woo Add to Cart' ] ], $all_ids );
 		} finally {
 			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
 			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
