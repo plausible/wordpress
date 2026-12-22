@@ -74,8 +74,78 @@ class ProvisioningTest extends TestCase {
 			'file-downloads',
 			'search',
 		];
-		$mock                              = $this->getMockBuilder( Client::class )->onlyMethods( [ 'create_goals' ] )->getMock();
-		$goals_array                       = [
+		$mock                              = $this->getMockBuilder( Client::class )->onlyMethods( [ 'create_goals', 'get_goals' ] )->getMock();
+
+		$mock->method( 'create_goals' )->willReturn( $this->createGoalListResponse() );
+		$mock->method( 'get_goals' )->willReturn( [] );
+
+		$class = new Provisioning( $mock );
+
+		$class->maybe_create_goals( [], $settings );
+
+		$goal_ids = get_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+
+		$this->assertCount( 1, $goal_ids );
+		$this->assertCount( 4, $goal_ids['default'] );
+		$this->assertArrayHasKey( 111, $goal_ids['default'] );
+		$this->assertArrayHasKey( 222, $goal_ids['default'] );
+		$this->assertArrayHasKey( 333, $goal_ids['default'] );
+		$this->assertArrayHasKey( 444, $goal_ids['default'] );
+
+		delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+	}
+
+	/**
+	 * Goals that already existed in Plausible and weren't created by the plugin aren't stored, so they're never deleted.
+	 *
+	 * @see Provisioning::maybe_create_goals()
+	 */
+	public function testCreateGoalsSkipsExistingGoals() {
+		$settings['enhanced_measurements'] = [ '404', 'outbound-links', 'file-downloads', 'search' ];
+
+		update_option( 'plausible_analytics_enhanced_measurements_goal_ids', [ 'default' => [ 222 => 'Outbound Link: Click' ] ] );
+
+		$mock = $this->getMockBuilder( Client::class )->onlyMethods( [ 'create_goals', 'get_goals' ] )->getMock();
+
+		$mock->method( 'create_goals' )->willReturn( $this->createGoalListResponse() );
+		$mock->method( 'get_goals' )->willReturn( [ [ 'goal_type' => 'Goal.CustomEvent', 'goal' => [ 'id' => 111 ] ], [ 'goal_type' => 'Goal.CustomEvent', 'goal' => [ 'id' => 222 ] ] ] );
+
+		( new Provisioning( $mock ) )->maybe_create_goals( [], $settings );
+
+		$this->assertEquals( [ 222, 333, 444 ], array_keys( get_option( 'plausible_analytics_enhanced_measurements_goal_ids' )['default'] ) );
+
+		delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+	}
+
+	/**
+	 * When the existing goals can't be retrieved, only the goals that were already stored are kept.
+	 *
+	 * @see Provisioning::maybe_create_goals()
+	 */
+	public function testCreateGoalsWithoutExistingGoals() {
+		$settings['enhanced_measurements'] = [ '404', 'outbound-links', 'file-downloads', 'search' ];
+
+		update_option( 'plausible_analytics_enhanced_measurements_goal_ids', [ 'default' => [ 222 => 'Outbound Link: Click' ] ] );
+
+		$mock = $this->getMockBuilder( Client::class )->onlyMethods( [ 'create_goals', 'get_goals' ] )->getMock();
+
+		$mock->method( 'create_goals' )->willReturn( $this->createGoalListResponse() );
+		$mock->method( 'get_goals' )->willReturn( false );
+
+		( new Provisioning( $mock ) )->maybe_create_goals( [], $settings );
+
+		$this->assertEquals( [ 222 ], array_keys( get_option( 'plausible_analytics_enhanced_measurements_goal_ids' )['default'] ) );
+
+		delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+	}
+
+	/**
+	 * Creates the response of the get-or-create Goals endpoint, holding goals 111, 222, 333 and 444.
+	 *
+	 * @return Client\Model\GoalListResponse
+	 */
+	private function createGoalListResponse() {
+		$goals_array = [
 			new Goal(
 				[
 					'goal'      => new GoalPageviewAllOfGoal( [
@@ -117,26 +187,12 @@ class ProvisioningTest extends TestCase {
 				]
 			),
 		];
-		$goals                             = new Client\Model\GoalListResponse();
+		$goals       = new Client\Model\GoalListResponse();
 
 		$goals->setGoals( $goals_array );
 		$goals->setMeta( new Client\Model\GoalListResponseMeta() );
-		$mock->method( 'create_goals' )->willReturn( $goals );
 
-		$class = new Provisioning( $mock );
-
-		$class->maybe_create_goals( [], $settings );
-
-		$goal_ids = get_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
-
-		$this->assertCount( 1, $goal_ids );
-		$this->assertCount( 4, $goal_ids['default'] );
-		$this->assertArrayHasKey( 111, $goal_ids['default'] );
-		$this->assertArrayHasKey( 222, $goal_ids['default'] );
-		$this->assertArrayHasKey( 333, $goal_ids['default'] );
-		$this->assertArrayHasKey( 444, $goal_ids['default'] );
-
-		delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+		return $goals;
 	}
 
 	/**
