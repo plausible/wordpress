@@ -287,8 +287,11 @@ class Integrations {
 			$view_product_paths
 		);
 
-		// Only prune once every current goal is present, so a failed (re)create can't leave the domain goalless.
-		if ( array_diff( $current_view_product, (array) ( $all_ids[ $key ] ?? [] ) ) ) {
+		// Only prune once every current goal is present, so a failed (re)create can't leave the domain goalless. Present
+		// goals the plugin didn't create aren't stored, so the API's responses count too.
+		$present = array_merge( (array) ( $all_ids[ $key ] ?? [] ), $this->provisioning->get_returned_goal_names( $key ) );
+
+		if ( array_diff( $current_view_product, $present ) ) {
 			return $all_ids;
 		}
 

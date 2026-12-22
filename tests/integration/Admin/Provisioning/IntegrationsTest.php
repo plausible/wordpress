@@ -84,6 +84,39 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * A current view-product goal the plugin didn't create isn't stored, but still counts as present, so stale goals the
+	 * plugin did create are deleted.
+	 *
+	 * @see Integrations::reconcile_view_product_goals()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testReconcileViewProductGoalsCountsReturnedGoals() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'delete_goal' ] )->getMock();
+		$client->expects( $this->once() )->method( 'delete_goal' )->with( 5 )->willReturn( true );
+
+		$provisioning = $this->getMockBuilder( Provisioning::class )
+		                     ->setConstructorArgs( [ $client ] )
+		                     ->onlyMethods( [ 'get_returned_goal_names' ] )
+		                     ->getMock();
+		$provisioning->method( 'get_returned_goal_names' )->willReturn( [ 'Visit /product*' ] );
+
+		$integrations = new Integrations( $provisioning );
+		$method       = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
+		$method->setAccessible( true );
+
+		try {
+			$all_ids = $method->invoke( $integrations, [ '/product*' ], 'default', $client, [ 'default' => [ 5 => 'Visit /de/product*' ] ] );
+
+			$this->assertEquals( [ 'default' => [] ], $all_ids );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * The goal path is the event goal's URI, i.e. everything after the "Visit " prefix, with a single leading slash.
 	 *
 	 * @see Integrations::get_goal_path()

@@ -63,6 +63,10 @@ class Provisioning {
 	 */
 	private $existing_goal_ids = [];
 	/**
+	 * @var array $returned_goal_names Per domain key, the names of the goals the API returned during this request.
+	 */
+	private $returned_goal_names = [];
+	/**
 	 * @var string[] $custom_event_goals
 	 */
 	private $custom_event_goals = [];
@@ -195,7 +199,13 @@ class Provisioning {
 		foreach ( $steps as $step ) {
 			$goal = $step->getGoal();
 
-			if ( ! empty( $goal ) && $this->is_own_goal( $goal->getId(), $ids, $existing_ids ) ) {
+			if ( empty( $goal ) ) {
+				continue;
+			}
+
+			$this->returned_goal_names[ $key ][] = $goal->getDisplayName();
+
+			if ( $this->is_own_goal( $goal->getId(), $ids, $existing_ids ) ) {
 				$ids[ $goal->getId() ] = $goal->getDisplayName();
 			}
 		}
@@ -226,6 +236,18 @@ class Provisioning {
 		}
 
 		return $this->existing_goal_ids[ $key ];
+	}
+
+	/**
+	 * Returns the names of the goals that exist in Plausible according to this request's create responses, including
+	 * goals the plugin didn't create (and thus doesn't store).
+	 *
+	 * @param string $key
+	 *
+	 * @return string[]
+	 */
+	public function get_returned_goal_names( $key ) {
+		return $this->returned_goal_names[ $key ] ?? [];
 	}
 
 	/**
@@ -681,6 +703,8 @@ class Provisioning {
 
 			foreach ( $goals as $goal ) {
 				$goal = $goal->getGoal();
+
+				$this->returned_goal_names[ $key ][] = $goal->getDisplayName();
 
 				if ( $this->is_own_goal( $goal->getId(), $ids, $existing_ids ) ) {
 					$ids[ $goal->getId() ] = $goal->getDisplayName();
