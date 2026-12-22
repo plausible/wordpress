@@ -160,6 +160,46 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * Dismantling an outdated funnel only deletes the goals the plugin created, not goals that already existed.
+	 *
+	 * @see Integrations::maybe_dismantle_outdated_funnel()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testDismantleOutdatedFunnelKeepsExistingGoals() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_funnels', 'delete_goal' ] )->getMock();
+		$client->method( 'get_funnels' )->willReturn(
+			[
+				[
+					'funnel' => [
+						'name'  => 'Woo Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 6, 'display_name' => 'Visit /product*' ] ],
+							[ 'goal' => [ 'id' => 7, 'display_name' => 'Woo Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
+						],
+					],
+				],
+			]
+		);
+		$client->expects( $this->once() )->method( 'delete_goal' )->with( 7 )->willReturn( true );
+
+		$integrations = new Integrations( new Provisioning( $client ) );
+		$method       = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
+		$method->setAccessible( true );
+
+		try {
+			$all_ids = $method->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, [ 'default' => [ 7 => 'Woo Add to Cart' ] ] );
+
+			$this->assertSame( [ 'default' => [] ], $all_ids );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * The goal path is the event goal's URI, i.e. everything after the "Visit " prefix, with a single leading slash.
 	 *
 	 * @see Integrations::get_goal_path()

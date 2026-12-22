@@ -150,6 +150,8 @@ class Integrations {
 	 * Deleted goals can't be restored, so there's nothing to roll back if recreating the funnel fails: it no longer
 	 * exists then, and the next settings save creates it. A goal that couldn't be deleted keeps its stored ID.
 	 *
+	 * Only goals the plugin created (i.e. stored) are deleted, so a funnel built from goals that already existed stays.
+	 *
 	 * Note: a user-made funnel that shares one of these goals loses that step.
 	 *
 	 * @since 2.6.2
@@ -182,7 +184,8 @@ class Integrations {
 			foreach ( array_slice( $steps, 0, -1 ) as $step ) {
 				$id = $step['goal']['id'] ?? null;
 
-				if ( $id && $client->delete_goal( $id ) ) {
+				// Goals that already existed in Plausible aren't stored, and are kept.
+				if ( $id && isset( $all_ids[ $key ][ $id ] ) && $client->delete_goal( $id ) ) {
 					unset( $all_ids[ $key ][ $id ] );
 					$this->provisioning->forget_returned_goal_name( $key, (string) ( $step['goal']['display_name'] ?? '' ) );
 				}
