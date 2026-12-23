@@ -84,6 +84,52 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * Reconciling one integration's view-product goals keeps the current view-product goals of the other integrations.
+	 *
+	 * @see Integrations::reconcile_view_product_goals()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testReconcileViewProductGoalsKeepsOtherIntegrationsGoals() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'delete_goal' ] )->getMock();
+		$client->expects( $this->once() )->method( 'delete_goal' )->with( 7 )->willReturn( true );
+
+		$integrations = ( new \ReflectionClass( Integrations::class ) )->newInstanceWithoutConstructor();
+		$method       = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
+		$method->setAccessible( true );
+		$all_ids = [ 'default' => [ 5 => 'Visit /product*', 6 => 'Visit /downloads*', 7 => 'Visit /shop*' ] ];
+
+		try {
+			$all_ids = $method->invoke( $integrations, [ '/product*' ], 'default', $client, $all_ids, [ '/downloads*' ] );
+
+			$this->assertSame( [ 'default' => [ 5 => 'Visit /product*', 6 => 'Visit /downloads*' ] ], $all_ids );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+		}
+	}
+
+	/**
+	 * The other integrations' view-product goal paths only include the active integrations, not the one reconciled.
+	 *
+	 * @see Integrations::get_other_view_product_paths()
+	 * @return void
+	 */
+	public function testGetOtherViewProductPaths() {
+		$integrations = ( new \ReflectionClass( Integrations::class ) )->newInstanceWithoutConstructor();
+
+		add_filter( 'plausible_analytics_integrations_woocommerce', '__return_false' );
+		add_filter( 'plausible_analytics_integrations_edd', '__return_true' );
+
+		try {
+			$this->assertEquals( [ '/downloads*' ], $integrations->get_other_view_product_paths( 'product', 'default' ) );
+			$this->assertEquals( [], $integrations->get_other_view_product_paths( 'download', 'default' ) );
+		} finally {
+			remove_filter( 'plausible_analytics_integrations_woocommerce', '__return_false' );
+			remove_filter( 'plausible_analytics_integrations_edd', '__return_true' );
+		}
+	}
+
+	/**
 	 * The goal path is the event goal's URI, i.e. everything after the "Visit " prefix, with a single leading slash.
 	 *
 	 * @see Integrations::get_goal_path()

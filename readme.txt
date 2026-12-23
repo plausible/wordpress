@@ -264,6 +264,7 @@ Please make sure you make a backup of your database before updating any version 
 * Added: an admin notice when the Domain Name doesn't match the domain your API token belongs to in Plausible.
 * Fixed: searching from a search results page no longer nests the previous search_source in the search address.
 * Fixed: direct add to cart links no longer cause a fatal error on REST requests, where WooCommerce doesn't load the cart.
+* Fixed: with both WooCommerce and Easy Digital Downloads active, saving the settings no longer deletes the other integration's view-product goals.
 
 = 2.6.5 =
 * Fixed: the user_logged_in property followed the "Authors and categories" option instead of "Logged-in user status".
