@@ -25,6 +25,12 @@ class Integrations {
 	private $existing_goals = [];
 
 	/**
+	 * @var array The goal IDs of each Language Domain's outdated funnel that's kept, keyed by domain key. These goals are
+	 *            still funnel steps, so they're never removed as stale. @see self::maybe_dismantle_outdated_funnel()
+	 */
+	private $kept_funnel_goal_ids = [];
+
+	/**
 	 * Build class.
 	 *
 	 * We use DI to prevent circular dependency.
@@ -150,7 +156,8 @@ class Integrations {
 	 * Deleted goals can't be restored, so there's nothing to roll back if recreating the funnel fails: it no longer
 	 * exists then, and the next settings save creates it. A goal that couldn't be deleted keeps its stored ID.
 	 *
-	 * Only goals the plugin created (i.e. stored) are deleted. When that wouldn't remove the funnel, nothing is deleted.
+	 * Only goals the plugin created (i.e. stored) are deleted. When that wouldn't remove the funnel, nothing is deleted,
+	 * and the funnel's goals are kept by reconcile_view_product_goals() too.
 	 *
 	 * Note: a user-made funnel that shares one of these goals loses that step.
 	 *
@@ -189,21 +196,27 @@ class Integrations {
 				}
 			);
 
+			$this->kept_funnel_goal_ids[ $key ] = array_column( array_column( $steps, 'goal' ), 'id' );
+
 			// Deleting only some steps wouldn't remove the funnel, so it's left intact.
 			if ( count( $steps ) - count( $own_steps ) >= 2 ) {
 				return $all_ids;
 			}
 
-			foreach ( $own_steps as $step ) {
+			// The view-product step is deleted last and a failure stops the loop, so the next save can retry.
+			foreach ( array_reverse( $own_steps ) as $step ) {
 				$id = $step['goal']['id'];
 
-				if ( $client->delete_goal( $id ) ) {
-					unset( $all_ids[ $key ][ $id ] );
-					$this->provisioning->forget_returned_goal_name( $key, (string) ( $step['goal']['display_name'] ?? '' ) );
+				if ( ! $client->delete_goal( $id ) ) {
+					return $all_ids;
 				}
+
+				unset( $all_ids[ $key ][ $id ] );
+				$this->provisioning->forget_returned_goal_name( $key, (string) ( $step['goal']['display_name'] ?? '' ) );
+				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 			}
 
-			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
+			unset( $this->kept_funnel_goal_ids[ $key ] );
 
 			break;
 		}
@@ -313,9 +326,11 @@ class Integrations {
 
 		$deleted_stale = false;
 
+		$kept_ids = $this->kept_funnel_goal_ids[ $key ] ?? [];
+
 		foreach ( $all_ids[ $key ] ?? [] as $id => $name ) {
 			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $current_view_product, true ) &&
-			     $client->delete_goal( $id ) ) {
+			     ! in_array( (int) $id, array_map( 'intval', $kept_ids ), true ) && $client->delete_goal( $id ) ) {
 				unset( $all_ids[ $key ][ $id ] );
 				$deleted_stale = true;
 			}

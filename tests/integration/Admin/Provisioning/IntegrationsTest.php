@@ -201,6 +201,106 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * The goals of an outdated funnel that's kept aren't removed as stale afterwards, so it keeps its view-product step.
+	 *
+	 * @see Integrations::maybe_dismantle_outdated_funnel()
+	 * @see Integrations::reconcile_view_product_goals()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testKeptFunnelGoalsArentReconciled() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_funnels', 'delete_goal' ] )->getMock();
+		$client->method( 'get_funnels' )->willReturn(
+			[
+				[
+					'funnel' => [
+						'name'  => 'Woo Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 6, 'display_name' => 'Visit /product*' ] ],
+							[ 'goal' => [ 'id' => 7, 'display_name' => 'Woo Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 9, 'display_name' => 'Woo Start Checkout' ] ],
+							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
+						],
+					],
+				],
+			]
+		);
+		$client->expects( $this->never() )->method( 'delete_goal' );
+
+		$integrations = new Integrations( new Provisioning( $client ) );
+		$dismantle    = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
+		$reconcile    = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
+		$dismantle->setAccessible( true );
+		$reconcile->setAccessible( true );
+		$all_ids = [ 'default' => [ 6 => 'Visit /product*', 10 => 'Visit /de/product*' ] ];
+
+		try {
+			$all_ids = $dismantle->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, $all_ids );
+			$all_ids = $reconcile->invoke( $integrations, [ '/de/product*' ], 'default', $client, $all_ids );
+
+			$this->assertSame( [ 'default' => [ 6 => 'Visit /product*', 10 => 'Visit /de/product*' ] ], $all_ids );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
+	 * Dismantling an outdated funnel deletes its view-product step last and stops at a failed deletion, so that step is
+	 * kept (also by reconciliation) and the next save can retry.
+	 *
+	 * @see Integrations::maybe_dismantle_outdated_funnel()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testDismantleOutdatedFunnelStopsAtFailedDeletion() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_funnels', 'delete_goal' ] )->getMock();
+		$client->method( 'get_funnels' )->willReturn(
+			[
+				[
+					'funnel' => [
+						'name'  => 'Woo Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 6, 'display_name' => 'Visit /product*' ] ],
+							[ 'goal' => [ 'id' => 7, 'display_name' => 'Woo Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
+						],
+					],
+				],
+			]
+		);
+		$deleted = [];
+		$client->method( 'delete_goal' )->willReturnCallback(
+			function ( $id ) use ( &$deleted ) {
+				$deleted[] = $id;
+
+				return $id !== 6;
+			}
+		);
+
+		$integrations = new Integrations( new Provisioning( $client ) );
+		$dismantle    = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
+		$reconcile    = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
+		$dismantle->setAccessible( true );
+		$reconcile->setAccessible( true );
+		$all_ids = [ 'default' => [ 6 => 'Visit /product*', 7 => 'Woo Add to Cart', 10 => 'Visit /de/product*' ] ];
+
+		try {
+			$all_ids = $dismantle->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, $all_ids );
+			$all_ids = $reconcile->invoke( $integrations, [ '/de/product*' ], 'default', $client, $all_ids );
+
+			$this->assertSame( [ 7, 6 ], $deleted );
+			$this->assertSame( [ 'default' => [ 6 => 'Visit /product*', 10 => 'Visit /de/product*' ] ], $all_ids );
+			$this->assertSame( $all_ids, get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * The goal path is the event goal's URI, i.e. everything after the "Visit " prefix, with a single leading slash.
 	 *
 	 * @see Integrations::get_goal_path()
