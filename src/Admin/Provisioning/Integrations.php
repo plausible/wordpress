@@ -25,7 +25,7 @@ class Integrations {
 	private $existing_goals = [];
 
 	/**
-	 * @var array The goal IDs of each Language Domain's outdated funnel that's kept, keyed by domain key. These goals are
+	 * @var array The goal IDs of each outdated funnel that's kept, keyed by domain key and funnel name. These goals are
 	 *            still funnel steps, so they're never removed as stale. @see self::maybe_dismantle_outdated_funnel()
 	 */
 	private $kept_funnel_goal_ids = [];
@@ -196,7 +196,7 @@ class Integrations {
 				}
 			);
 
-			$this->kept_funnel_goal_ids[ $key ] = array_column( array_column( $steps, 'goal' ), 'id' );
+			$this->kept_funnel_goal_ids[ $key ][ $funnel_name ] = array_column( array_column( $steps, 'goal' ), 'id' );
 
 			// Deleting only some steps wouldn't remove the funnel, so it's left intact.
 			if ( count( $steps ) - count( $own_steps ) >= 2 ) {
@@ -216,7 +216,7 @@ class Integrations {
 				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 			}
 
-			unset( $this->kept_funnel_goal_ids[ $key ] );
+			unset( $this->kept_funnel_goal_ids[ $key ][ $funnel_name ] );
 
 			break;
 		}
@@ -326,7 +326,7 @@ class Integrations {
 
 		$deleted_stale = false;
 
-		$kept_ids = $this->kept_funnel_goal_ids[ $key ] ?? [];
+		$kept_ids = array_merge( [], ...array_values( $this->kept_funnel_goal_ids[ $key ] ?? [] ) );
 
 		foreach ( $all_ids[ $key ] ?? [] as $id => $name ) {
 			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $current_view_product, true ) &&

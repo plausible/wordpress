@@ -247,6 +247,62 @@ class IntegrationsTest extends TestCase {
 	}
 
 	/**
+	 * The kept goals of one funnel stay kept when another funnel on the same domain is kept too.
+	 *
+	 * @see Integrations::maybe_dismantle_outdated_funnel()
+	 * @see Integrations::reconcile_view_product_goals()
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function testKeptGoalsOfMultipleFunnelsArentReconciled() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_funnels', 'delete_goal' ] )->getMock();
+		$client->method( 'get_funnels' )->willReturn(
+			[
+				[
+					'funnel' => [
+						'name'  => 'Woo Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 6, 'display_name' => 'Visit /product*' ] ],
+							[ 'goal' => [ 'id' => 7, 'display_name' => 'Woo Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
+						],
+					],
+				],
+				[
+					'funnel' => [
+						'name'  => 'EDD Purchase Funnel',
+						'steps' => [
+							[ 'goal' => [ 'id' => 11, 'display_name' => 'Visit /downloads*' ] ],
+							[ 'goal' => [ 'id' => 12, 'display_name' => 'EDD Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 13, 'display_name' => 'EDD Purchase' ] ],
+						],
+					],
+				],
+			]
+		);
+		$client->expects( $this->never() )->method( 'delete_goal' );
+
+		$integrations = new Integrations( new Provisioning( $client ) );
+		$dismantle    = new \ReflectionMethod( Integrations::class, 'maybe_dismantle_outdated_funnel' );
+		$reconcile    = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
+		$dismantle->setAccessible( true );
+		$reconcile->setAccessible( true );
+		$all_ids = [ 'default' => [ 6 => 'Visit /product*', 11 => 'Visit /downloads*', 14 => 'Visit /de/downloads*' ] ];
+
+		try {
+			$all_ids = $dismantle->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, $all_ids );
+			$all_ids = $dismantle->invoke( $integrations, 'EDD Purchase Funnel', '/de/downloads*', 'default', $client, $all_ids );
+			$all_ids = $reconcile->invoke( $integrations, [ '/de/downloads*' ], 'default', $client, $all_ids );
+
+			$this->assertSame( [ 6, 11, 14 ], array_keys( $all_ids['default'] ) );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * Dismantling an outdated funnel deletes its view-product step last and stops at a failed deletion, so that step is
 	 * kept (also by reconciliation) and the next save can retry.
 	 *
@@ -264,6 +320,7 @@ class IntegrationsTest extends TestCase {
 						'steps' => [
 							[ 'goal' => [ 'id' => 6, 'display_name' => 'Visit /product*' ] ],
 							[ 'goal' => [ 'id' => 7, 'display_name' => 'Woo Add to Cart' ] ],
+							[ 'goal' => [ 'id' => 9, 'display_name' => 'Woo Start Checkout' ] ],
 							[ 'goal' => [ 'id' => 8, 'display_name' => 'Woo Purchase' ] ],
 						],
 					],
@@ -275,7 +332,7 @@ class IntegrationsTest extends TestCase {
 			function ( $id ) use ( &$deleted ) {
 				$deleted[] = $id;
 
-				return $id !== 6;
+				return $id !== 7;
 			}
 		);
 
@@ -284,14 +341,14 @@ class IntegrationsTest extends TestCase {
 		$reconcile    = new \ReflectionMethod( Integrations::class, 'reconcile_view_product_goals' );
 		$dismantle->setAccessible( true );
 		$reconcile->setAccessible( true );
-		$all_ids = [ 'default' => [ 6 => 'Visit /product*', 7 => 'Woo Add to Cart', 10 => 'Visit /de/product*' ] ];
+		$all_ids = [ 'default' => [ 6 => 'Visit /product*', 7 => 'Woo Add to Cart', 9 => 'Woo Start Checkout', 10 => 'Visit /de/product*' ] ];
 
 		try {
 			$all_ids = $dismantle->invoke( $integrations, 'Woo Purchase Funnel', '/de/product*', 'default', $client, $all_ids );
 			$all_ids = $reconcile->invoke( $integrations, [ '/de/product*' ], 'default', $client, $all_ids );
 
-			$this->assertSame( [ 7, 6 ], $deleted );
-			$this->assertSame( [ 'default' => [ 6 => 'Visit /product*', 10 => 'Visit /de/product*' ] ], $all_ids );
+			$this->assertSame( [ 9, 7 ], $deleted );
+			$this->assertSame( [ 'default' => [ 6 => 'Visit /product*', 7 => 'Woo Add to Cart', 10 => 'Visit /de/product*' ] ], $all_ids );
 			$this->assertSame( $all_ids, get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
 		} finally {
 			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
