@@ -158,6 +158,42 @@ class ProvisioningTest extends TestCase {
 	}
 
 	/**
+	 * A goal that couldn't be deleted when its Enhanced Measurement is turned off keeps its stored ID.
+	 *
+	 * @see Provisioning::maybe_delete_goals()
+	 * @return void
+	 */
+	public function testMaybeDeleteGoalsKeepsFailedDeletions() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'delete_goal' ] )->getMock();
+		$client->method( 'delete_goal' )->willReturnCallback(
+			function ( $id ) {
+				return $id !== 1;
+			}
+		);
+
+		$class = $this->getMockBuilder( Provisioning::class )
+		              ->setConstructorArgs( [ $client ] )
+		              ->onlyMethods( [ 'get_clients' ] )
+		              ->getMock();
+		$class->method( 'get_clients' )->willReturn( [ 'default' => $client ] );
+
+		try {
+			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', [ 'default' => [ 1 => '404', 2 => 'WP Search Queries' ] ] );
+
+			$class->maybe_delete_goals(
+				[ 'enhanced_measurements' => [ EnhancedMeasurements::FOUR_O_FOUR, EnhancedMeasurements::SEARCH_QUERIES ] ],
+				[ 'enhanced_measurements' => [] ]
+			);
+
+			$this->assertEquals( [ 'default' => [ 1 => '404' ] ], get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
 	 * Creates the response of the get-or-create Goals endpoint, holding goals 111, 222, 333 and 444.
 	 *
 	 * @return Client\Model\GoalListResponse

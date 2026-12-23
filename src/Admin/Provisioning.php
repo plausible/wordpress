@@ -431,9 +431,10 @@ class Provisioning {
 					continue; // @codeCoverageIgnore
 				}
 
-				$client->delete_goal( $id );
-
-				unset( $goals[ $id ] );
+				// A goal that couldn't be deleted keeps its stored ID, so it can still be cleaned up later.
+				if ( $client->delete_goal( $id ) ) {
+					unset( $goals[ $id ] );
+				}
 			}
 
 			$all_ids[ $domain_key ] = $goals;

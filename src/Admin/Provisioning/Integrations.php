@@ -324,20 +324,14 @@ class Integrations {
 			return $all_ids;
 		}
 
-		$deleted_stale = false;
-
 		$kept_ids = array_merge( [], ...array_values( $this->kept_funnel_goal_ids[ $key ] ?? [] ) );
 
 		foreach ( $all_ids[ $key ] ?? [] as $id => $name ) {
 			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $current_view_product, true ) &&
 			     ! in_array( (int) $id, array_map( 'intval', $kept_ids ), true ) && $client->delete_goal( $id ) ) {
 				unset( $all_ids[ $key ][ $id ] );
-				$deleted_stale = true;
+				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 			}
-		}
-
-		if ( $deleted_stale ) {
-			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 		}
 
 		return $all_ids;
