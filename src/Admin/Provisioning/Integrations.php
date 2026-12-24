@@ -11,6 +11,7 @@ namespace Plausible\Analytics\WP\Admin\Provisioning;
 use Plausible\Analytics\WP\Admin\Provisioning;
 use Plausible\Analytics\WP\Client;
 use Plausible\Analytics\WP\Helpers;
+use Plausible\Analytics\WP\Integrations as WPIntegrations;
 
 class Integrations {
 	/**
@@ -139,7 +140,13 @@ class Integrations {
 
 			$all_ids = $this->provisioning->create_funnel( $funnel_name, $goals, $client, $key, $all_ids );
 
-			$all_ids = $this->reconcile_view_product_goals( $view_product_paths, $key, $client, $all_ids );
+			$all_ids = $this->reconcile_view_product_goals(
+				$view_product_paths,
+				$key,
+				$client,
+				$all_ids,
+				$this->get_other_view_product_paths( $post_type, $key )
+			);
 		}
 	}
 
@@ -289,21 +296,23 @@ class Integrations {
 	 * it deletes nothing while a multilingual plugin is active but its language list is empty (the paths would fall
 	 * back to the unlocalized "/product*" and the localized goals would be wrongly deleted), nor unless every current
 	 * goal is already present (so a failed (re)create can't leave the domain without a view-product goal). View-product
-	 * goals are the only Pageview ("Visit ") goals the plugin creates.
+	 * goals are the only Pageview ("Visit ") goals the plugin creates, so the current goals of the other active
+	 * integrations are kept too.
 	 *
 	 * @since 2.6.2
 	 *
-	 * @param array  $view_product_paths The current view-product goal paths, @see self::get_pageview_goal_paths().
-	 *                                   Empty when the integration has no view-product goal.
+	 * @param array  $view_product_paths       The current view-product goal paths, @see self::get_pageview_goal_paths().
+	 *                                         Empty when the integration has no view-product goal.
 	 * @param string $key
 	 * @param Client $client
 	 * @param array  $all_ids
+	 * @param array  $other_view_product_paths The other active integrations' current view-product goal paths.
 	 *
 	 * @return array The (possibly pruned) goal-ID map.
 	 *
 	 * @codeCoverageIgnore Because it depends on 3rd party plugins.
 	 */
-	private function reconcile_view_product_goals( $view_product_paths, $key, $client, $all_ids ) {
+	private function reconcile_view_product_goals( $view_product_paths, $key, $client, $all_ids, $other_view_product_paths = [] ) {
 		if ( empty( $view_product_paths ) ||
 		     ( Helpers::get_multilang_plugin() && empty( Helpers::get_active_languages() ) ) ) {
 			return $all_ids;
@@ -324,10 +333,19 @@ class Integrations {
 			return $all_ids;
 		}
 
-		$kept_ids = array_merge( [], ...array_values( $this->kept_funnel_goal_ids[ $key ] ?? [] ) );
+		$kept_view_product = array_merge(
+			$current_view_product,
+			array_map(
+				static function ( $path ) {
+					return sprintf( 'Visit %s', $path );
+				},
+				$other_view_product_paths
+			)
+		);
+		$kept_ids          = array_merge( [], ...array_values( $this->kept_funnel_goal_ids[ $key ] ?? [] ) );
 
 		foreach ( $all_ids[ $key ] ?? [] as $id => $name ) {
-			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $current_view_product, true ) &&
+			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $kept_view_product, true ) &&
 			     ! in_array( (int) $id, array_map( 'intval', $kept_ids ), true ) && $client->delete_goal( $id ) ) {
 				unset( $all_ids[ $key ][ $id ] );
 				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
@@ -335,6 +353,42 @@ class Integrations {
 		}
 
 		return $all_ids;
+	}
+
+	/**
+	 * Returns the current view-product goal paths of the active integrations other than the one for $post_type, e.g.
+	 * EDD's /downloads* while reconciling WooCommerce's goals.
+	 *
+	 * @param string $post_type The post type of the integration that's being reconciled.
+	 * @param string $key       The Language Domain the goals are created for.
+	 *
+	 * @return array
+	 *
+	 * @codeCoverageIgnore Because it depends on 3rd party plugins.
+	 */
+	public function get_other_view_product_paths( $post_type, $key ) {
+		$integrations = [];
+
+		if ( WPIntegrations::is_wc_active() ) {
+			$integrations[] = new WPIntegrations\WooCommerce( false );
+		}
+
+		if ( WPIntegrations::is_edd_active() ) {
+			$integrations[] = new WPIntegrations\EDD( false );
+		}
+
+		$paths = [];
+
+		foreach ( $integrations as $integration ) {
+			if ( $integration->post_type === $post_type || empty( $integration->event_goals['view-product'] ) ) {
+				continue;
+			}
+
+			$path  = $this->get_goal_path( $integration->event_goals['view-product'] );
+			$paths = array_merge( $paths, $this->get_pageview_goal_paths( $path, $key, $integration->post_type ) );
+		}
+
+		return $paths;
 	}
 
 	/**
