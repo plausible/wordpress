@@ -59,6 +59,14 @@ class Provisioning {
 	 */
 	private $clients_cache = null;
 	/**
+	 * @var array $existing_goal_ids Per domain key, the IDs of the goals that existed in Plausible before this request.
+	 */
+	private $existing_goal_ids = [];
+	/**
+	 * @var array $returned_goal_names Per domain key, the names of the goals the API returned during this request.
+	 */
+	private $returned_goal_names = [];
+	/**
 	 * @var string[] $custom_event_goals
 	 */
 	private $custom_event_goals = [];
@@ -178,7 +186,8 @@ class Provisioning {
 			$all_ids = $this->normalize_option( get_option( 'plausible_analytics_enhanced_measurements_goal_ids', [] ) );
 		}
 
-		$funnel = $client->create_funnel( $create_request );
+		$existing_ids = $this->get_existing_goal_ids( $client, $key );
+		$funnel       = $client->create_funnel( $create_request );
 
 		if ( ! $funnel instanceof Client\Model\Funnel || ! $funnel->valid() ) {
 			return $all_ids;
@@ -190,7 +199,13 @@ class Provisioning {
 		foreach ( $steps as $step ) {
 			$goal = $step->getGoal();
 
-			if ( ! empty( $goal ) ) {
+			if ( empty( $goal ) ) {
+				continue;
+			}
+
+			$this->returned_goal_names[ $key ][] = $goal->getDisplayName();
+
+			if ( $this->is_own_goal( $goal->getId(), $ids, $existing_ids ) ) {
 				$ids[ $goal->getId() ] = $goal->getDisplayName();
 			}
 		}
@@ -201,6 +216,68 @@ class Provisioning {
 		}
 
 		return $all_ids;
+	}
+
+	/**
+	 * Returns the IDs of the goals that existed in Plausible before this request, retrieving them only once per request.
+	 *
+	 * @param Client $client
+	 * @param string $key
+	 *
+	 * @return int[]|false False when the goals couldn't be retrieved.
+	 *
+	 * @codeCoverageIgnore Because we don't want to test the API.
+	 */
+	protected function get_existing_goal_ids( $client, $key ) {
+		if ( ! array_key_exists( $key, $this->existing_goal_ids ) ) {
+			$goals = $client->get_goals();
+
+			$this->existing_goal_ids[ $key ] = ! is_array( $goals ) ? false : array_map( 'intval', array_filter( array_column( array_column( $goals, 'goal' ), 'id' ) ) );
+		}
+
+		return $this->existing_goal_ids[ $key ];
+	}
+
+	/**
+	 * Returns the names of the goals that exist in Plausible according to this request's create responses, including
+	 * goals the plugin didn't create (and thus doesn't store).
+	 *
+	 * @param string $key
+	 *
+	 * @return string[]
+	 */
+	public function get_returned_goal_names( $key ) {
+		return $this->returned_goal_names[ $key ] ?? [];
+	}
+
+	/**
+	 * Removes a goal that was deleted later in this request from the returned goal names.
+	 *
+	 * @param string $key
+	 * @param string $name
+	 *
+	 * @return void
+	 */
+	public function forget_returned_goal_name( $key, $name ) {
+		$this->returned_goal_names[ $key ] = array_values( array_diff( $this->returned_goal_names[ $key ] ?? [], [ $name ] ) );
+	}
+
+	/**
+	 * Get-or-create also returns goals that already existed, e.g. added in the Plausible dashboard. Only goals the plugin
+	 * created itself are stored, so it never deletes someone else's goal.
+	 *
+	 * @param int         $id
+	 * @param array       $ids          The IDs already stored for this domain.
+	 * @param int[]|false $existing_ids @see self::get_existing_goal_ids()
+	 *
+	 * @return bool False when it's unknown whether the plugin created the goal.
+	 */
+	private function is_own_goal( $id, $ids, $existing_ids ) {
+		if ( isset( $ids[ $id ] ) ) {
+			return true;
+		}
+
+		return $existing_ids !== false && ! in_array( (int) $id, $existing_ids, true );
 	}
 
 	/**
@@ -354,9 +431,10 @@ class Provisioning {
 					continue; // @codeCoverageIgnore
 				}
 
-				$client->delete_goal( $id );
-
-				unset( $goals[ $id ] );
+				// A goal that couldn't be deleted keeps its stored ID, so it can still be cleaned up later.
+				if ( $client->delete_goal( $id ) ) {
+					unset( $goals[ $id ] );
+				}
 			}
 
 			$all_ids[ $domain_key ] = $goals;
@@ -629,15 +707,21 @@ class Provisioning {
 		$create_request = new Client\Model\GoalCreateRequestBulkGetOrCreate();
 		$create_request->setGoals( $goals );
 
-		$response = $client->create_goals( $create_request );
+		$existing_ids = $this->get_existing_goal_ids( $client, $key );
+		$response     = $client->create_goals( $create_request );
 
 		if ( $response && $response->valid() ) {
 			$goals = $response->getGoals();
 			$ids   = $all_ids[ $key ] ?? [];
 
 			foreach ( $goals as $goal ) {
-				$goal                  = $goal->getGoal();
-				$ids[ $goal->getId() ] = $goal->getDisplayName();
+				$goal = $goal->getGoal();
+
+				$this->returned_goal_names[ $key ][] = $goal->getDisplayName();
+
+				if ( $this->is_own_goal( $goal->getId(), $ids, $existing_ids ) ) {
+					$ids[ $goal->getId() ] = $goal->getDisplayName();
+				}
 			}
 
 			if ( ! empty( $ids ) ) {
