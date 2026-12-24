@@ -26,6 +26,12 @@ class Integrations {
 	private $existing_goals = [];
 
 	/**
+	 * @var array The goal IDs of each outdated funnel that's kept, keyed by domain key and funnel name. These goals are
+	 *            still funnel steps, so they're never removed as stale. @see self::maybe_dismantle_outdated_funnel()
+	 */
+	private $kept_funnel_goal_ids = [];
+
+	/**
 	 * Build class.
 	 *
 	 * We use DI to prevent circular dependency.
@@ -157,6 +163,9 @@ class Integrations {
 	 * Deleted goals can't be restored, so there's nothing to roll back if recreating the funnel fails: it no longer
 	 * exists then, and the next settings save creates it. A goal that couldn't be deleted keeps its stored ID.
 	 *
+	 * Only goals the plugin created (i.e. stored) are deleted. When that wouldn't remove the funnel, nothing is deleted,
+	 * and the funnel's goals are kept by reconcile_view_product_goals() too.
+	 *
 	 * Note: a user-made funnel that shares one of these goals loses that step.
 	 *
 	 * @since 2.6.2
@@ -186,15 +195,35 @@ class Integrations {
 				return $all_ids;
 			}
 
-			foreach ( array_slice( $steps, 0, -1 ) as $step ) {
-				$id = $step['goal']['id'] ?? null;
-
-				if ( $id && $client->delete_goal( $id ) ) {
-					unset( $all_ids[ $key ][ $id ] );
+			// Goals that already existed in Plausible aren't stored, and are kept.
+			$own_steps = array_filter(
+				array_slice( $steps, 0, -1 ),
+				function ( $step ) use ( $all_ids, $key ) {
+					return isset( $all_ids[ $key ][ $step['goal']['id'] ?? null ] );
 				}
+			);
+
+			$this->kept_funnel_goal_ids[ $key ][ $funnel_name ] = array_column( array_column( $steps, 'goal' ), 'id' );
+
+			// Deleting only some steps wouldn't remove the funnel, so it's left intact.
+			if ( count( $steps ) - count( $own_steps ) >= 2 ) {
+				return $all_ids;
 			}
 
-			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
+			// The view-product step is deleted last and a failure stops the loop, so the next save can retry.
+			foreach ( array_reverse( $own_steps ) as $step ) {
+				$id = $step['goal']['id'];
+
+				if ( ! $client->delete_goal( $id ) ) {
+					return $all_ids;
+				}
+
+				unset( $all_ids[ $key ][ $id ] );
+				$this->provisioning->forget_returned_goal_name( $key, (string) ( $step['goal']['display_name'] ?? '' ) );
+				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
+			}
+
+			unset( $this->kept_funnel_goal_ids[ $key ][ $funnel_name ] );
 
 			break;
 		}
@@ -296,8 +325,11 @@ class Integrations {
 			$view_product_paths
 		);
 
-		// Only prune once every current goal is present, so a failed (re)create can't leave the domain goalless.
-		if ( array_diff( $current_view_product, (array) ( $all_ids[ $key ] ?? [] ) ) ) {
+		// Only prune once every current goal is present, so a failed (re)create can't leave the domain goalless. Present
+		// goals the plugin didn't create aren't stored, so the API's responses count too.
+		$present = array_merge( (array) ( $all_ids[ $key ] ?? [] ), $this->provisioning->get_returned_goal_names( $key ) );
+
+		if ( array_diff( $current_view_product, $present ) ) {
 			return $all_ids;
 		}
 
@@ -310,18 +342,14 @@ class Integrations {
 				$other_view_product_paths
 			)
 		);
-		$deleted_stale     = false;
+		$kept_ids          = array_merge( [], ...array_values( $this->kept_funnel_goal_ids[ $key ] ?? [] ) );
 
 		foreach ( $all_ids[ $key ] ?? [] as $id => $name ) {
 			if ( strpos( (string) $name, 'Visit ' ) === 0 && ! in_array( $name, $kept_view_product, true ) &&
-			     $client->delete_goal( $id ) ) {
+			     ! in_array( (int) $id, array_map( 'intval', $kept_ids ), true ) && $client->delete_goal( $id ) ) {
 				unset( $all_ids[ $key ][ $id ] );
-				$deleted_stale = true;
+				update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 			}
-		}
-
-		if ( $deleted_stale ) {
-			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 		}
 
 		return $all_ids;
