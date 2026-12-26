@@ -104,6 +104,9 @@ class Uninstall {
 		delete_transient( 'plausible_analytics_notice' );
 		delete_transient( 'plausible_analytics_valid_token' );
 		delete_transient( 'plausible_analytics_js_download_attempt' );
+		delete_transient( 'plausible_analytics_dashboard_widget_7d' );
+		delete_transient( 'plausible_analytics_dashboard_widget_30d' );
+		delete_transient( 'plausible_analytics_dashboard_widget_91d' );
 	}
 
 	/**
