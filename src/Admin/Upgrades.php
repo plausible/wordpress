@@ -119,6 +119,10 @@ class Upgrades {
 			$this->upgrade_to_265();
 		}
 
+		if ( version_compare( $plausible_analytics_version, '2.6.6', '<' ) ) {
+			$this->upgrade_to_266();
+		}
+
 		// Add required upgrade routines for future versions here.
 	}
 
@@ -529,6 +533,28 @@ class Upgrades {
 		}
 
 		update_option( 'plausible_analytics_version', '2.6.5' );
+	}
+
+	/**
+	 * Upgrade routine for 2.6.6
+	 *
+	 * Creates the Gravity Forms purchase goal if Ecommerce revenue is enabled and Gravity Forms is active.
+	 *
+	 * @since              v2.6.6
+	 *
+	 * @return void
+	 *
+	 * @codeCoverageIgnore because all we'd be doing is testing the Plugins API.
+	 */
+	public function upgrade_to_266() {
+		// @see self::upgrade_to_265()
+		if ( wp_doing_ajax() ) {
+			return;
+		}
+
+		( new Provisioning\Integrations\GravityForms( new Integrations() ) )->maybe_create_gravity_forms_goal( [], Helpers::get_settings() );
+
+		update_option( 'plausible_analytics_version', '2.6.6' );
 	}
 
 	/**

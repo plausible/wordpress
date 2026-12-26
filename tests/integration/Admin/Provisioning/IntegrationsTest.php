@@ -560,4 +560,130 @@ class IntegrationsTest extends TestCase {
 			remove_filter( 'plausible_analytics_integrations_edd', '__return_true' );
 		}
 	}
+
+	/**
+	 * The Gravity Forms purchase goal should be created as a Revenue goal in Gravity Forms' currency, unless it already
+	 * exists in another currency, because a goal's currency can't be changed.
+	 *
+	 * @see Integrations\GravityForms::maybe_create_gravity_forms_goal()
+	 * @return void
+	 */
+	public function testCreateGravityFormsGoal() {
+		$existing = [ 'goal_type' => 'Goal.Revenue', 'goal' => [ 'id' => 1, 'event_name' => 'GF Complete Purchase', 'currency' => 'GBP' ] ];
+
+		add_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
+		update_option( 'rg_gforms_currency', 'EUR' );
+
+		try {
+			$this->assertEquals( [ 'GF Complete Purchase', 'EUR' ], $this->createGravityFormsGoal( [] ) );
+			$this->assertEquals( [ 'GF Complete Purchase', 'GBP' ], $this->createGravityFormsGoal( [ $existing ] ) );
+			// The existing goals couldn't be retrieved.
+			$this->assertNull( $this->createGravityFormsGoal( false ) );
+			// Ecommerce revenue is disabled.
+			$this->assertNull( $this->createGravityFormsGoal( [], [] ) );
+
+			delete_option( 'rg_gforms_currency' );
+			$this->assertEquals( [ 'GF Complete Purchase', 'USD' ], $this->createGravityFormsGoal( [] ) );
+
+			remove_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
+			$this->assertNull( $this->createGravityFormsGoal( [] ) );
+		} finally {
+			remove_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
+			delete_option( 'rg_gforms_currency' );
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
+	 * Returns the name and currency of the Revenue goal that's requested, or null if none is.
+	 *
+	 * @param array|false $existing_goals
+	 * @param array       $enhanced_measurements
+	 *
+	 * @return array|null
+	 */
+	private function createGravityFormsGoal( $existing_goals, $enhanced_measurements = [ 'revenue' ] ) {
+		$requested = null;
+		$client    = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_goals', 'create_goals' ] )->getMock();
+		$client->method( 'get_goals' )->willReturn( $existing_goals );
+		$client->method( 'create_goals' )->willReturnCallback(
+			function ( $request ) use ( &$requested ) {
+				$goal      = $request->getGoals()[0];
+				$requested = [ $goal->getGoal()['event_name'], $goal->getGoal()['currency'] ];
+
+				$this->assertEquals( 'Goal.Revenue', $goal->getGoalType() );
+			}
+		);
+
+		$integrations = new Integrations( new Provisioning( $client ) );
+		( new Integrations\GravityForms( $integrations ) )->maybe_create_gravity_forms_goal( [], [ 'enhanced_measurements' => $enhanced_measurements ] );
+
+		return $requested;
+	}
+
+	/**
+	 * A failing API call ends an AJAX request, so the goals of the domains before it should already be stored.
+	 *
+	 * @see Integrations::create_purchase_goal()
+	 * @return void
+	 */
+	public function testCreatePurchaseGoalStoresIdsPerDomain() {
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'get_goals' ] )->getMock();
+		$client->method( 'get_goals' )->willReturn( [] );
+
+		$provisioning = $this->getMockBuilder( Provisioning::class )
+		                     ->setConstructorArgs( [ $client ] )
+		                     ->onlyMethods( [ 'get_clients', 'create_goals' ] )
+		                     ->getMock();
+		$provisioning->method( 'get_clients' )->willReturn( [ 'en' => $client, 'de' => $client ] );
+		$provisioning->method( 'create_goals' )->willReturnCallback(
+			function ( $goals, $client, $key, $all_ids ) {
+				if ( $key === 'de' ) {
+					throw new \RuntimeException( 'Request ended' );
+				}
+
+				return [ $key => [ 1 => 'GF Complete Purchase (EUR)' ] ] + $all_ids;
+			}
+		);
+
+		try {
+			( new Integrations( $provisioning ) )->create_purchase_goal( 'GF Complete Purchase', 'EUR' );
+			$this->fail( 'The second domain should fail.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertEquals( [ 'en' => [ 1 => 'GF Complete Purchase (EUR)' ] ], get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
+
+	/**
+	 * Disabling Ecommerce revenue should only delete the Gravity Forms purchase goal.
+	 *
+	 * @see Integrations\GravityForms::maybe_delete_gravity_forms_goal()
+	 * @return void
+	 */
+	public function testDeleteGravityFormsGoal() {
+		$goals  = [ 'default' => [ 1 => 'GF Complete Purchase (EUR)', 2 => 'WP Form Completions' ] ];
+		$client = $this->getMockBuilder( Client::class )->onlyMethods( [ 'delete_goal' ] )->getMock();
+		$client->expects( $this->once() )->method( 'delete_goal' )->with( 1 )->willReturn( true );
+
+		try {
+			$integration = new Integrations\GravityForms( new Integrations( new Provisioning( $client ) ) );
+			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $goals );
+
+			$integration->maybe_delete_gravity_forms_goal( [], [ 'enhanced_measurements' => [ 'revenue' ] ] );
+			$this->assertEquals( $goals, get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
+
+			$integration->maybe_delete_gravity_forms_goal( [], [ 'enhanced_measurements' => [] ] );
+			$this->assertEquals( [ 'default' => [ 2 => 'WP Form Completions' ] ], get_option( 'plausible_analytics_enhanced_measurements_goal_ids' ) );
+		} finally {
+			delete_option( 'plausible_analytics_enhanced_measurements_goal_ids' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_create_' );
+			$this->removeAction( 'update_option_plausible_analytics_settings', 'maybe_delete_', 11 );
+		}
+	}
 }

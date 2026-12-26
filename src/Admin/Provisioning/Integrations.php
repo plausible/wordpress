@@ -61,6 +61,7 @@ class Integrations {
 	private function init() {
 		new Integrations\WooCommerce( $this );
 		new Integrations\EDD( $this );
+		new Integrations\GravityForms( $this );
 	}
 
 	/**
@@ -147,6 +148,37 @@ class Integrations {
 				$all_ids,
 				$this->get_other_view_product_paths( $post_type, $key )
 			);
+		}
+	}
+
+	/**
+	 * Creates a purchase (Revenue) goal for an integration that doesn't have a funnel.
+	 *
+	 * @since 2.6.6
+	 *
+	 * @param string $event_goal The purchase goal's name.
+	 * @param string $currency   ISO 4217 currency code.
+	 *
+	 * @return void
+	 */
+	public function create_purchase_goal( $event_goal, $currency ) {
+		$all_ids = $this->provisioning->normalize_option(
+			get_option( 'plausible_analytics_enhanced_measurements_goal_ids', [] )
+		);
+
+		foreach ( $this->provisioning->get_clients() as $key => $client ) {
+			$goal_currency = $this->get_purchase_goal_currency( $event_goal, $key, $client, $currency );
+
+			// The existing goals couldn't be read. The goal is created on the next settings save.
+			if ( $goal_currency === null ) {
+				continue;
+			}
+
+			$goal    = $this->provisioning->create_goal_request( $event_goal, 'Revenue', $goal_currency );
+			$all_ids = $this->provisioning->create_goals( [ $goal ], $client, $key, $all_ids );
+
+			// Persist immediately, because a failing API call for the next domain can end the request.
+			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 		}
 	}
 
@@ -244,12 +276,13 @@ class Integrations {
 	 * @param string $event_goal The purchase goal's name.
 	 * @param string $key        The Language Domain the goal is created for.
 	 * @param Client $client
+	 * @param string $currency   The currency of a new goal. Defaults to the store's currency.
 	 *
 	 * @return string|null ISO 4217 currency code, or null when the existing goals couldn't be retrieved.
 	 *
 	 * @codeCoverageIgnore We don't want to test the API.
 	 */
-	private function get_purchase_goal_currency( $event_goal, $key, $client ) {
+	private function get_purchase_goal_currency( $event_goal, $key, $client, $currency = '' ) {
 		$goals = $this->get_existing_goals( $key, $client );
 
 		if ( $goals === false ) {
@@ -264,7 +297,7 @@ class Integrations {
 			}
 		}
 
-		return Helpers::get_currency_for_language( $key );
+		return $currency ?: Helpers::get_currency_for_language( $key );
 	}
 
 	/**
