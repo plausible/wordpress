@@ -152,6 +152,7 @@ final class Plugin {
 			$this->load_service( Admin\Actions::class );
 			$this->load_service( Admin\Module::class );
 			$this->load_service( Admin\PrivacyPolicy::class );
+			$this->load_service( Admin\DashboardWidget::class );
 		}
 
 		add_action( 'init', [ $this, 'load_integrations' ] );
