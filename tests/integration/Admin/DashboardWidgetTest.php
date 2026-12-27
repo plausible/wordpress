@@ -121,9 +121,11 @@ class DashboardWidgetTest extends TestCase {
 	}
 
 	private function clearCache() {
-		foreach ( [ '7d', '30d', '91d' ] as $period ) {
-			delete_transient( DashboardWidget::TRANSIENT_PREFIX . $period );
-		}
+		global $wpdb;
+
+		// The keys contain a hash of the shared link, and this test case doesn't roll back the database.
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%plausible\_analytics\_dashboard\_widget\_%'" );
+		wp_cache_flush();
 	}
 
 	private function loginAs( $role ) {
@@ -258,6 +260,12 @@ class DashboardWidgetTest extends TestCase {
 		$this->request( '30d' );
 		$this->assertCount( 4, $this->requests );
 		$this->assertStringContainsString( '/other.com/', $this->requests[2]['url'] );
+
+		// Each link has its own entry, so switching back doesn't call Plausible again.
+		$this->settings['shared_link'] = [ 'default' => 'https://plausible.io/share/example.com%2Fblog?auth=secret' ];
+
+		$this->request( '30d' );
+		$this->assertCount( 4, $this->requests );
 	}
 
 	/**

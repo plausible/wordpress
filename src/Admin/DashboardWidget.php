@@ -17,7 +17,7 @@ class DashboardWidget {
 	const DEFAULT_PERIOD = '30d';
 
 	/**
-	 * Suffixed with the period, @see \Plausible\Analytics\WP\Uninstall::delete_transients()
+	 * Suffixed with the period and a hash of the shared link, @see \Plausible\Analytics\WP\Uninstall::delete_transients()
 	 */
 	const TRANSIENT_PREFIX = 'plausible_analytics_dashboard_widget_';
 
@@ -186,24 +186,18 @@ class DashboardWidget {
 	 */
 	private function get_stats( $period ) {
 		$shared_link = $this->get_shared_link();
-		$transient   = self::TRANSIENT_PREFIX . $period;
-		$cached      = get_transient( $transient );
+		// Language domains have their own link, so they can't share a cache entry.
+		$transient = self::TRANSIENT_PREFIX . $period . '_' . md5( $shared_link );
+		$cached    = get_transient( $transient );
 
-		if ( isset( $cached['shared_link'], $cached['stats'] ) && $cached['shared_link'] === $shared_link ) {
+		if ( isset( $cached['stats'] ) ) {
 			return $cached['stats'];
 		}
 
 		$stats = $this->fetch_stats( $shared_link, $period );
 
 		// Failures are cached briefly, so an unreachable API isn't called on every visit to the Dashboard.
-		set_transient(
-			$transient,
-			[
-				'shared_link' => $shared_link,
-				'stats'       => $stats,
-			],
-			$stats ? 15 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS
-		);
+		set_transient( $transient, [ 'stats' => $stats ], $stats ? 15 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS );
 
 		return $stats;
 	}

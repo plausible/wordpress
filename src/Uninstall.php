@@ -30,15 +30,15 @@ class Uninstall {
 				switch_to_blog( $site_id );
 
 				$this->delete_cache_dir();
-				$this->delete_options();
 				$this->delete_transients();
+				$this->delete_options();
 
 				restore_current_blog();
 			}
 		} else {
 			$this->delete_cache_dir();
-			$this->delete_options();
 			$this->delete_transients();
+			$this->delete_options();
 		}
 
 		$this->delete_proxy_speed_module();
@@ -104,9 +104,13 @@ class Uninstall {
 		delete_transient( 'plausible_analytics_notice' );
 		delete_transient( 'plausible_analytics_valid_token' );
 		delete_transient( 'plausible_analytics_js_download_attempt' );
-		delete_transient( 'plausible_analytics_dashboard_widget_7d' );
-		delete_transient( 'plausible_analytics_dashboard_widget_30d' );
-		delete_transient( 'plausible_analytics_dashboard_widget_91d' );
+
+		// The dashboard widget's keys contain a hash of the shared link, so this needs to run before the settings are deleted.
+		foreach ( (array) ( get_option( 'plausible_analytics_settings' )['shared_link'] ?? [] ) as $shared_link ) {
+			foreach ( [ '7d', '30d', '91d' ] as $period ) {
+				delete_transient( 'plausible_analytics_dashboard_widget_' . $period . '_' . md5( (string) $shared_link ) );
+			}
+		}
 	}
 
 	/**

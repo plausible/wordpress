@@ -24,6 +24,10 @@ document.addEventListener('DOMContentLoaded', function () {
 		form.append('period', select.value);
 
 		stats.setAttribute('aria-busy', 'true');
+		// The numbers on screen belong to the previous period until the response is in.
+		if (request > 1) {
+			stats.style.opacity = '0.4';
+		}
 
 		fetch(ajaxurl, {method: 'POST', body: form})
 			.then(function (response) {
@@ -45,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 
 				stats.removeAttribute('aria-busy');
+				stats.style.opacity = '';
 			});
 	}
 
