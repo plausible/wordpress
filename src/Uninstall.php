@@ -105,7 +105,21 @@ class Uninstall {
 		delete_transient( 'plausible_analytics_valid_token' );
 		delete_transient( 'plausible_analytics_js_download_attempt' );
 
-		// The dashboard widget's keys contain a hash of the shared link, so this needs to run before the settings are deleted.
+		// The dashboard widget's keys contain a hash of the shared link, and the link may have been replaced since.
+		global $wpdb;
+
+		$names = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( '_transient_plausible_analytics_dashboard_widget_' ) . '%'
+			)
+		);
+
+		foreach ( $names as $name ) {
+			delete_transient( substr( $name, strlen( '_transient_' ) ) );
+		}
+
+		// A persistent object cache has no rows to find, so also delete the keys of the links in the settings.
 		foreach ( (array) ( get_option( 'plausible_analytics_settings' )['shared_link'] ?? [] ) as $shared_link ) {
 			foreach ( [ '7d', '30d', '91d' ] as $period ) {
 				delete_transient( 'plausible_analytics_dashboard_widget_' . $period . '_' . md5( (string) $shared_link ) );

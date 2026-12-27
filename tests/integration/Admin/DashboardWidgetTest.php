@@ -269,6 +269,50 @@ class DashboardWidgetTest extends TestCase {
 	}
 
 	/**
+	 * Replaced or filtered shared links aren't in the settings, so uninstall can't rely on those.
+	 */
+	public function testUninstallDeletesCachedStatsOfAnyLink() {
+		$transient = 'plausible_analytics_dashboard_widget_7d_' . md5( 'https://plausible.io/share/replaced?auth=old' );
+		set_transient( $transient, [ 'stats' => [] ], MINUTE_IN_SECONDS );
+
+		$this->uninstallTransients();
+
+		$this->assertFalse( get_transient( $transient ) );
+	}
+
+	/**
+	 * A persistent object cache keeps transients out of the database, so they can only be deleted by their key.
+	 */
+	public function testUninstallDeletesCachedStatsFromObjectCache() {
+		$transient = 'plausible_analytics_dashboard_widget_7d_' . md5( $this->settings['shared_link']['default'] );
+		$settings  = function () {
+			return $this->settings;
+		};
+		add_filter( 'pre_option_plausible_analytics_settings', $settings );
+		$ext_cache = wp_using_ext_object_cache( true );
+		set_transient( $transient, [ 'stats' => [] ], MINUTE_IN_SECONDS );
+
+		$this->uninstallTransients();
+		$cached = get_transient( $transient );
+
+		wp_using_ext_object_cache( $ext_cache );
+		remove_filter( 'pre_option_plausible_analytics_settings', $settings );
+
+		$this->assertFalse( $cached );
+	}
+
+	/**
+	 * Run only the transient cleanup of the uninstaller, so the settings stay.
+	 */
+	private function uninstallTransients() {
+		defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', true );
+
+		$method = new \ReflectionMethod( \Plausible\Analytics\WP\Uninstall::class, 'delete_transients' );
+		$method->setAccessible( true );
+		$method->invoke( new \Plausible\Analytics\WP\Uninstall() );
+	}
+
+	/**
 	 * @see DashboardWidget::get_stats()
 	 */
 	public function testApiErrorIsReportedAndCached() {
