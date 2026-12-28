@@ -613,7 +613,8 @@ class Page extends API {
 				[
 					$this,
 					'render_analytics_dashboard',
-				]
+				],
+				1 // The index in the submenu, i.e. right below Home and above My Sites on a multisite.
 			);
 		}
 
