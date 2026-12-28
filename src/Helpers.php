@@ -170,11 +170,6 @@ class Helpers {
 			$settings['shared_link'] = [ 'default' => $settings['shared_link'] ];
 		}
 
-		// The PLAUSIBLE_SELF_HOSTED_DOMAIN constant takes precedence over the Domain name setting for Plausible CE.
-		if ( static::get_self_hosted_domain_constant() ) {
-			$settings['self_hosted_domain'] = static::get_self_hosted_domain_constant();
-		}
-
 		return apply_filters( 'plausible_analytics_settings', $settings );
 	}
 

@@ -9,6 +9,7 @@ use Exception;
 use Plausible\Analytics\Tests\TestCase;
 use Plausible\Analytics\WP\Admin\Actions;
 use Plausible\Analytics\WP\Cron;
+use Plausible\Analytics\WP\Helpers;
 use Plausible\Analytics\WP\Setup;
 
 class ActionsTest extends TestCase {
@@ -240,6 +241,54 @@ class ActionsTest extends TestCase {
 			$this->assertNotFalse( wp_next_scheduled( Cron::TASK_NAME ) );
 		} finally {
 			wp_clear_scheduled_hook( Cron::TASK_NAME );
+		}
+	}
+
+	/**
+	 * The PLAUSIBLE_SELF_HOSTED_DOMAIN constant is stored as the Domain name setting, and the old instance's Tracker ID is
+	 * removed.
+	 *
+	 * @see Actions::maybe_sync_self_hosted_domain()
+	 * @return void
+	 */
+	public function testSyncSelfHostedDomain() {
+		$settings = get_option( 'plausible_analytics_settings' );
+
+		Helpers::update_setting( 'self_hosted_domain', 'old.example.com' );
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => 'pa-old' ] );
+
+		try {
+			( new Actions() )->maybe_sync_self_hosted_domain( 'new.example.com' );
+
+			$this->assertEquals( 'new.example.com', Helpers::get_settings()['self_hosted_domain'] );
+			$this->assertFalse( get_option( 'plausible_analytics_tracker_id' ) );
+		} finally {
+			update_option( 'plausible_analytics_settings', $settings );
+			delete_option( 'plausible_analytics_tracker_id' );
+		}
+	}
+
+	/**
+	 * Nothing changes when the constant isn't set or already matches the setting.
+	 *
+	 * @see Actions::maybe_sync_self_hosted_domain()
+	 * @return void
+	 */
+	public function testSyncSelfHostedDomainWithoutChanges() {
+		$settings = get_option( 'plausible_analytics_settings' );
+
+		Helpers::update_setting( 'self_hosted_domain', 'old.example.com' );
+		update_option( 'plausible_analytics_tracker_id', [ 'default' => 'pa-old' ] );
+
+		try {
+			( new Actions() )->maybe_sync_self_hosted_domain( '' );
+			( new Actions() )->maybe_sync_self_hosted_domain( 'old.example.com' );
+
+			$this->assertEquals( 'old.example.com', Helpers::get_settings()['self_hosted_domain'] );
+			$this->assertEquals( [ 'default' => 'pa-old' ], get_option( 'plausible_analytics_tracker_id' ) );
+		} finally {
+			update_option( 'plausible_analytics_settings', $settings );
+			delete_option( 'plausible_analytics_tracker_id' );
 		}
 	}
 }

@@ -79,28 +79,6 @@ class HelpersTest extends TestCase {
 	}
 
 	/**
-	 * The PLAUSIBLE_SELF_HOSTED_DOMAIN constant takes precedence over the stored Domain name setting for Plausible CE.
-	 *
-	 * @see Helpers::get_settings()
-	 */
-	public function testGetSettingsWithSelfHostedDomainConstant() {
-		update_option( 'plausible_analytics_settings', [ 'self_hosted_domain' => 'old.example.com' ] );
-
-		$helpers = new class extends Helpers {
-			public static function get_self_hosted_domain_constant() {
-				return 'plausible.example.com';
-			}
-		};
-
-		try {
-			$this->assertEquals( 'old.example.com', Helpers::get_settings()['self_hosted_domain'] );
-			$this->assertEquals( 'plausible.example.com', $helpers::get_settings()['self_hosted_domain'] );
-		} finally {
-			delete_option( 'plausible_analytics_settings' );
-		}
-	}
-
-	/**
 	 * @see Helpers::get_endpoint_url()
 	 * @return void
 	 */

@@ -388,7 +388,7 @@ class Page extends API {
 							'label'       => esc_html__( 'Domain name', 'plausible-analytics' ),
 							'slug'        => 'self_hosted_domain',
 							'type'        => 'text',
-							'value'       => $settings['self_hosted_domain'],
+							'value'       => Helpers::get_self_hosted_domain_constant() ?: $settings['self_hosted_domain'],
 							'placeholder' => 'e.g. ' . Helpers::get_domain(),
 							'disabled'    => Helpers::proxy_enabled() || Helpers::get_self_hosted_domain_constant(),
 						],

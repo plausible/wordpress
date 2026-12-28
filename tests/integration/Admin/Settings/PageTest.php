@@ -57,9 +57,32 @@ class PageTest extends TestCase {
 	 * @see Page::__construct()
 	 */
 	public function testSelfHostedDomainFieldWithoutConstant() {
-		$field = $this->getField( ( new Page() )->fields, 'self_hosted_domain' );
+		$get = $_GET;
 
-		$this->assertEmpty( $field['disabled'] );
+		unset( $_GET['plausible_proxy'] );
+		add_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
+
+		try {
+			$field = $this->getField( ( new Page() )->fields, 'self_hosted_domain' );
+
+			$this->assertEmpty( $field['disabled'] );
+		} finally {
+			remove_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
+			$_GET = $get;
+		}
+	}
+
+	/**
+	 * Disable the proxy, which also disables the Domain name field.
+	 *
+	 * @param array $settings
+	 *
+	 * @return array
+	 */
+	public function disableProxy( $settings ) {
+		$settings['proxy_enabled'] = '';
+
+		return $settings;
 	}
 
 	/**
