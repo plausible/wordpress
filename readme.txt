@@ -267,6 +267,7 @@ Please make sure you make a backup of your database before updating any version 
 * Fixed: direct add to cart links no longer cause a fatal error on REST requests, where WooCommerce doesn't load the cart.
 * Fixed: with both WooCommerce and Easy Digital Downloads active, saving the settings no longer deletes the other integration's view-product goals.
 * Improved: the Analytics menu item is now shown right below Home in the Dashboard menu, so it's no longer listed after My Sites on a multisite.
+* Fixed: the PLAUSIBLE_SELF_HOSTED_DOMAIN constant now enables Plausible CE without saving the Domain name field, which can no longer be edited when the constant is set.
 
 = 2.6.5 =
 * Fixed: the user_logged_in property followed the "Authors and categories" option instead of "Logged-in user status".

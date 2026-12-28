@@ -52,6 +52,45 @@ class PageTest extends TestCase {
 	}
 
 	/**
+	 * The Domain name field for Plausible CE can be edited when the PLAUSIBLE_SELF_HOSTED_DOMAIN constant isn't set.
+	 *
+	 * @see Page::__construct()
+	 */
+	public function testSelfHostedDomainFieldWithoutConstant() {
+		$field = $this->getField( ( new Page() )->fields, 'self_hosted_domain' );
+
+		$this->assertEmpty( $field['disabled'] );
+	}
+
+	/**
+	 * Find a field by its slug in a (nested) list of fields.
+	 *
+	 * @param array  $fields
+	 * @param string $slug
+	 *
+	 * @return array
+	 */
+	private function getField( $fields, $slug ) {
+		foreach ( $fields as $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+
+			if ( ( $field['slug'] ?? '' ) === $slug && ( $field['type'] ?? '' ) === 'text' ) {
+				return $field;
+			}
+
+			$found = $this->getField( $field, $slug );
+
+			if ( $found ) {
+				return $found;
+			}
+		}
+
+		return [];
+	}
+
+	/**
 	 * Register the plugin's menu items and return the slugs in the Dashboard menu, in order.
 	 *
 	 * @param array $dashboard_menu The Dashboard menu before the plugin adds its item.
