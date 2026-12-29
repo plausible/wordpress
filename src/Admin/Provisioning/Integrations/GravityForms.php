@@ -38,8 +38,7 @@ class GravityForms {
 	}
 
 	/**
-	 * Creates the purchase goal if Ecommerce revenue is enabled and Gravity Forms is active. There's no funnel, because
-	 * a purchase is the only event that's tracked.
+	 * Creates the purchase goal if Ecommerce revenue is enabled and Gravity Forms is active.
 	 *
 	 * @param array $old_settings The previous settings before the update.
 	 * @param array $settings     The updated settings array.
@@ -53,7 +52,7 @@ class GravityForms {
 
 		$gravity_forms = new Integrations\GravityForms( false );
 
-		$this->integrations->create_purchase_goal( $gravity_forms->event_goals['purchase'], get_option( 'rg_gforms_currency' ) ?: 'USD' );
+		$this->integrations->create_purchase_goal( $gravity_forms->event_goals['purchase'], \GFCommon::get_currency() );
 	}
 
 	/**

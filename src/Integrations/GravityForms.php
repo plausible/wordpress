@@ -54,13 +54,7 @@ class GravityForms {
 	}
 
 	/**
-	 * Tracks a one-time payment made through any of Gravity Forms' payment add-ons.
-	 *
-	 * The confirmation is used, because it's handled in the visitor's own request, also when they return from an external
-	 * payment page. The payment hooks can be triggered by the gateway's webhooks, which can't be linked to a visit. The
-	 * event is sent from the server, because nothing is rendered when the confirmation is a redirect.
-	 *
-	 * Subscriptions aren't tracked, because the amount that was charged (e.g. with a trial or setup fee) isn't known yet.
+	 * Tracks a completed one-time payment from Gravity Forms' payment add-ons, when the confirmation is shown.
 	 *
 	 * @filter gform_confirmation
 	 *
@@ -88,11 +82,12 @@ class GravityForms {
 			return $confirmation;
 		}
 
+		// Marked before the request, so a reload while it's pending doesn't send it twice.
 		gform_update_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY, true );
 
 		$proxy = new Proxy( false );
 
-		$proxy->do_request(
+		$response = $proxy->do_request(
 			$this->event_goals['purchase'],
 			null,
 			$entry['source_url'],
@@ -103,6 +98,13 @@ class GravityForms {
 				],
 			]
 		);
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+
+		// Unmark a failed request, so the next reload tries again.
+		if ( $code < 200 || $code >= 300 ) {
+			gform_delete_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY );
+		}
 
 		return $confirmation;
 	}

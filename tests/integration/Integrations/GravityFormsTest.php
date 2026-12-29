@@ -9,6 +9,7 @@ use GFAPI;
 use Plausible\Analytics\Tests\TestCase;
 use Plausible\Analytics\WP\Integrations;
 use Plausible\Analytics\WP\Integrations\GravityForms;
+use WP_Error;
 use function Brain\Monkey\Functions\when;
 
 class GravityFormsTest extends TestCase {
@@ -23,6 +24,11 @@ class GravityFormsTest extends TestCase {
 	private $meta = [];
 
 	/**
+	 * @var int|WP_Error The response Plausible Analytics gives to the next events.
+	 */
+	private $response_code = 202;
+
+	/**
 	 * @return void
 	 */
 	protected function set_up() {
@@ -30,7 +36,8 @@ class GravityFormsTest extends TestCase {
 
 		require_once PLAUSIBLE_TESTS_ROOT . 'GFAPI.php';
 
-		$this->sent     = [];
+		$this->sent          = [];
+		$this->response_code = 202;
 		$this->meta     = [];
 		GFAPI::$entries = [];
 
@@ -42,6 +49,12 @@ class GravityFormsTest extends TestCase {
 		when( 'gform_update_meta' )->alias(
 			function ( $entry_id, $key, $value ) {
 				$this->meta[ $entry_id ][ $key ] = $value;
+			}
+		);
+
+		when( 'gform_delete_meta' )->alias(
+			function ( $entry_id, $key ) {
+				unset( $this->meta[ $entry_id ][ $key ] );
 			}
 		);
 
@@ -72,9 +85,16 @@ class GravityFormsTest extends TestCase {
 			return $response;
 		}
 
+		// The entry is already marked while the request is pending.
+		$this->assertNotEmpty( $this->meta['7'][ Integrations::PURCHASE_TRACKED_META_KEY ] ?? null );
+
 		$this->sent[] = json_decode( $args['body'], true );
 
-		return [ 'headers' => [], 'body' => '', 'response' => [ 'code' => 202, 'message' => 'Accepted' ], 'cookies' => [], 'filename' => null ];
+		if ( is_wp_error( $this->response_code ) ) {
+			return $this->response_code;
+		}
+
+		return [ 'headers' => [], 'body' => '', 'response' => [ 'code' => $this->response_code, 'message' => '' ], 'cookies' => [], 'filename' => null ];
 	}
 
 	/**
@@ -154,6 +174,27 @@ class GravityFormsTest extends TestCase {
 
 		$this->assertCount( 1, $this->sent );
 		$this->assertNotEmpty( $this->meta['7'][ Integrations::PURCHASE_TRACKED_META_KEY ] );
+	}
+
+	/**
+	 * @see GravityForms::track_purchase()
+	 * @return void
+	 */
+	public function testTrackPurchaseAgainAfterFailedRequest() {
+		foreach ( [ new WP_Error( 'http_request_failed', 'Timed out' ), 400, 500 ] as $failure ) {
+			$this->sent          = [];
+			$this->response_code = $failure;
+
+			$this->assertEquals( 'Thanks!', $this->confirm() );
+			$this->assertEmpty( $this->meta['7'] ?? [] );
+
+			$this->response_code = 202;
+			$this->confirm();
+			$this->confirm();
+			$this->assertCount( 2, $this->sent );
+
+			$this->meta = [];
+		}
 	}
 
 	/**

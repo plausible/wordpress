@@ -177,7 +177,7 @@ class Integrations {
 			$goal    = $this->provisioning->create_goal_request( $event_goal, 'Revenue', $goal_currency );
 			$all_ids = $this->provisioning->create_goals( [ $goal ], $client, $key, $all_ids );
 
-			// Persist immediately, because a failing API call for the next domain can end the request.
+			// Persist immediately, because on AJAX a failing API call for the next domain ends the request.
 			update_option( 'plausible_analytics_enhanced_measurements_goal_ids', $all_ids );
 		}
 	}

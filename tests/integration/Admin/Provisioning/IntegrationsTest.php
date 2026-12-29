@@ -571,12 +571,21 @@ class IntegrationsTest extends TestCase {
 	public function testCreateGravityFormsGoal() {
 		$existing = [ 'goal_type' => 'Goal.Revenue', 'goal' => [ 'id' => 1, 'event_name' => 'GF Complete Purchase', 'currency' => 'GBP' ] ];
 
+		require_once PLAUSIBLE_TESTS_ROOT . 'GFCommon.php';
+
 		add_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
 		update_option( 'rg_gforms_currency', 'EUR' );
 
 		try {
 			$this->assertEquals( [ 'GF Complete Purchase', 'EUR' ], $this->createGravityFormsGoal( [] ) );
 			$this->assertEquals( [ 'GF Complete Purchase', 'GBP' ], $this->createGravityFormsGoal( [ $existing ] ) );
+			// Gravity Forms' currency can be set by its filter.
+			$chf = function () {
+				return 'CHF';
+			};
+			add_filter( 'gform_currency', $chf );
+			$this->assertEquals( [ 'GF Complete Purchase', 'CHF' ], $this->createGravityFormsGoal( [] ) );
+			remove_filter( 'gform_currency', $chf );
 			// The existing goals couldn't be retrieved.
 			$this->assertNull( $this->createGravityFormsGoal( false ) );
 			// Ecommerce revenue is disabled.
