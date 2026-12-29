@@ -77,12 +77,14 @@ class GravityForms {
 			return $confirmation;
 		}
 
-		// Only one of two overlapping requests may send the event. A lock left behind by a crash expires.
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		global $wpdb;
 
-		$lock = 'plausible_analytics_gf_purchase_' . $entry['id'];
+		// Only one of two overlapping requests may send the event. MySQL frees the lock if a request dies, so it never
+		// expires or gets taken over. Lock names are shared by every site on the database server, hence the hash.
+		$lock = 'plausible_gf_' . md5( DB_NAME . $wpdb->prefix . $entry['id'] );
 
-		if ( ! \WP_Upgrader::create_lock( $lock, MINUTE_IN_SECONDS ) ) {
+		// '0' means another request holds it. Anything else continues, the meta check still prevents reload duplicates.
+		if ( '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
 			return $confirmation;
 		}
 
@@ -110,7 +112,7 @@ class GravityForms {
 			}
 		}
 
-		\WP_Upgrader::release_lock( $lock );
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 
 		return $confirmation;
 	}

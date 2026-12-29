@@ -199,20 +199,28 @@ class GravityFormsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTrackPurchaseSkipsEntryClaimedByAnotherRequest() {
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		global $wpdb;
 
-		\WP_Upgrader::create_lock( 'plausible_analytics_gf_purchase_7', MINUTE_IN_SECONDS );
+		// A second database connection stands in for the other request.
+		$other = new \wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+		$lock  = 'plausible_gf_' . md5( DB_NAME . $wpdb->prefix . '7' );
 
 		try {
+			$this->assertSame( '1', $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) );
+
 			$this->assertEquals( 'Thanks!', $this->confirm() );
 			$this->assertEquals( [], $this->sent );
 			$this->assertEquals( [], $this->meta );
 		} finally {
-			\WP_Upgrader::release_lock( 'plausible_analytics_gf_purchase_7' );
+			// The other request dies without releasing its lock.
+			$other->close();
 		}
 
 		$this->confirm();
 		$this->assertCount( 1, $this->sent );
+
+		// The lock is free again after sending.
+		$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( 'SELECT IS_FREE_LOCK(%s)', $lock ) ) );
 	}
 
 	/**
