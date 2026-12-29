@@ -83,8 +83,10 @@ class GravityForms {
 		// expires or gets taken over. Lock names are shared by every site on the database server, hence the hash.
 		$lock = 'plausible_gf_' . md5( DB_NAME . $wpdb->prefix . $entry['id'] );
 
-		// '0' means another request holds it. Anything else continues, the meta check still prevents reload duplicates.
-		if ( '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+		$claim = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) );
+
+		// NULL is a database error, '0' means another request holds the lock. The SQLite drop-in returns '1=1', so don't require '1'.
+		if ( null === $claim || '0' === $claim ) {
 			return $confirmation;
 		}
 

@@ -227,6 +227,33 @@ class GravityFormsTest extends TestCase {
 	 * @see GravityForms::track_purchase()
 	 * @return void
 	 */
+	public function testTrackPurchaseSendsOnlyWhenLockQueryAnswers() {
+		$answer = 'SELECT NULL';
+		$filter = function ( $query ) use ( &$answer ) {
+			return strpos( $query, 'GET_LOCK(' ) === false ? $query : $answer;
+		};
+
+		add_filter( 'query', $filter );
+
+		try {
+			// A database error.
+			$this->confirm();
+			$this->assertEquals( [], $this->sent );
+			$this->assertEquals( [], $this->meta );
+
+			// The SQLite drop-in's stand-in for GET_LOCK().
+			$answer = "SELECT '1=1'";
+			$this->confirm();
+			$this->assertCount( 1, $this->sent );
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+	}
+
+	/**
+	 * @see GravityForms::track_purchase()
+	 * @return void
+	 */
 	public function testTrackPurchaseSkipsEntriesWithoutPurchase() {
 		$entries = [
 			'form without a payment' => [ 'payment_status' => null, 'payment_amount' => null, 'transaction_type' => null ],
