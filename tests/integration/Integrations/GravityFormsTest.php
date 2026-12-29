@@ -38,7 +38,7 @@ class GravityFormsTest extends TestCase {
 
 		$this->sent          = [];
 		$this->response_code = 202;
-		$this->meta     = [];
+		$this->meta          = [];
 		GFAPI::$entries = [];
 
 		when( 'gform_get_meta' )->alias(
@@ -49,12 +49,6 @@ class GravityFormsTest extends TestCase {
 		when( 'gform_update_meta' )->alias(
 			function ( $entry_id, $key, $value ) {
 				$this->meta[ $entry_id ][ $key ] = $value;
-			}
-		);
-
-		when( 'gform_delete_meta' )->alias(
-			function ( $entry_id, $key ) {
-				unset( $this->meta[ $entry_id ][ $key ] );
 			}
 		);
 
@@ -191,62 +185,6 @@ class GravityFormsTest extends TestCase {
 			$this->assertCount( 2, $this->sent );
 
 			$this->meta = [];
-		}
-	}
-
-	/**
-	 * @see GravityForms::track_purchase()
-	 * @return void
-	 */
-	public function testTrackPurchaseSkipsEntryClaimedByAnotherRequest() {
-		global $wpdb;
-
-		// A second database connection stands in for the other request.
-		$other = new \wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
-		$lock  = 'plausible_gf_' . md5( DB_NAME . $wpdb->prefix . '7' );
-
-		try {
-			$this->assertSame( '1', $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) );
-
-			$this->assertEquals( 'Thanks!', $this->confirm() );
-			$this->assertEquals( [], $this->sent );
-			$this->assertEquals( [], $this->meta );
-		} finally {
-			// The other request dies without releasing its lock.
-			$other->close();
-		}
-
-		$this->confirm();
-		$this->assertCount( 1, $this->sent );
-
-		// The lock is free again after sending.
-		$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( 'SELECT IS_FREE_LOCK(%s)', $lock ) ) );
-	}
-
-	/**
-	 * @see GravityForms::track_purchase()
-	 * @return void
-	 */
-	public function testTrackPurchaseSendsOnlyWhenLockQueryAnswers() {
-		$answer = 'SELECT NULL';
-		$filter = function ( $query ) use ( &$answer ) {
-			return strpos( $query, 'GET_LOCK(' ) === false ? $query : $answer;
-		};
-
-		add_filter( 'query', $filter );
-
-		try {
-			// A database error.
-			$this->confirm();
-			$this->assertEquals( [], $this->sent );
-			$this->assertEquals( [], $this->meta );
-
-			// The SQLite drop-in's stand-in for GET_LOCK().
-			$answer = "SELECT '1=1'";
-			$this->confirm();
-			$this->assertCount( 1, $this->sent );
-		} finally {
-			remove_filter( 'query', $filter );
 		}
 	}
 

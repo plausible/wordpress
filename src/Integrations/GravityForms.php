@@ -77,19 +77,6 @@ class GravityForms {
 			return $confirmation;
 		}
 
-		global $wpdb;
-
-		// Only one of two overlapping requests may send the event. MySQL frees the lock if a request dies, so it never
-		// expires or gets taken over. Lock names are shared by every site on the database server, hence the hash.
-		$lock = 'plausible_gf_' . md5( DB_NAME . $wpdb->prefix . $entry['id'] );
-
-		$claim = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) );
-
-		// NULL is a database error, '0' means another request holds the lock. The SQLite drop-in returns '1=1', so don't require '1'.
-		if ( null === $claim || '0' === $claim ) {
-			return $confirmation;
-		}
-
 		// Don't track on page reload.
 		if ( ! gform_get_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY ) ) {
 			$proxy = new Proxy( false );
@@ -113,8 +100,6 @@ class GravityForms {
 				gform_update_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY, true );
 			}
 		}
-
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 
 		return $confirmation;
 	}
