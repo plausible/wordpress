@@ -87,6 +87,12 @@ class PageTest extends TestCase {
 		try {
 			$this->assertTrue( $this->getField( ( new Page() )->fields, 'proxy_enabled', 'checkbox' )['disabled'] );
 
+			// Testing the proxy through the URL doesn't make the checkbox available.
+			$_GET['plausible_proxy'] = 1;
+
+			$this->assertTrue( $this->getField( ( new Page() )->fields, 'proxy_enabled', 'checkbox' )['disabled'] );
+
+			unset( $_GET['plausible_proxy'] );
 			remove_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
 			add_filter( 'plausible_analytics_settings', [ $this, 'enableProxy' ] );
 

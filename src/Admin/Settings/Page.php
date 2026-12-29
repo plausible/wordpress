@@ -266,8 +266,8 @@ class Page extends API {
 							'slug'             => 'proxy_enabled',
 							'type'             => 'checkbox',
 							'value'            => 'on',
-							// An enabled proxy can still be turned off.
-							'disabled'         => ! Helpers::proxy_enabled() && $self_hosted,
+							// A saved proxy can still be turned off.
+							'disabled'         => empty( $settings['proxy_enabled'] ) && $self_hosted,
 							'disabled_tooltip' => self::OPTION_NOT_AVAILABLE_IN_CE_HOOK,
 						],
 					],
