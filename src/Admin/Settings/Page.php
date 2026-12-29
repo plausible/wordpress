@@ -77,6 +77,7 @@ class Page extends API {
 		$this->init();
 
 		$settings     = Helpers::get_settings();
+		$self_hosted  = ! empty( $settings['self_hosted_domain'] ) || Helpers::get_self_hosted_domain_constant();
 		$this->fields = [
 			'general'     => [
 				[
@@ -265,7 +266,8 @@ class Page extends API {
 							'slug'             => 'proxy_enabled',
 							'type'             => 'checkbox',
 							'value'            => 'on',
-							'disabled'         => ! empty( Helpers::get_settings()['self_hosted_domain'] ),
+							// A saved proxy can still be turned off.
+							'disabled'         => empty( $settings['proxy_enabled'] ) && $self_hosted,
 							'disabled_tooltip' => self::OPTION_NOT_AVAILABLE_IN_CE_HOOK,
 						],
 					],
@@ -388,9 +390,9 @@ class Page extends API {
 							'label'       => esc_html__( 'Domain name', 'plausible-analytics' ),
 							'slug'        => 'self_hosted_domain',
 							'type'        => 'text',
-							'value'       => defined( 'PLAUSIBLE_SELF_HOSTED_DOMAIN' ) ? PLAUSIBLE_SELF_HOSTED_DOMAIN : $settings['self_hosted_domain'],
+							'value'       => Helpers::get_self_hosted_domain_constant() ?: $settings['self_hosted_domain'],
 							'placeholder' => 'e.g. ' . Helpers::get_domain(),
-							'disabled'    => Helpers::proxy_enabled(),
+							'disabled'    => Helpers::proxy_enabled() || Helpers::get_self_hosted_domain_constant(),
 						],
 						[
 							'label'    => __( 'Save', 'plausible-analytics' ),
@@ -445,7 +447,7 @@ class Page extends API {
 		 *
 		 * @see self::proxy_warning()
 		 */
-		if ( Helpers::proxy_enabled() && ! empty( $settings['self_hosted_domain'] ) ) {
+		if ( Helpers::proxy_enabled() && $self_hosted ) {
 			$this->fields['general'][4]['fields'][] = self::PROXY_WARNING_HOOK;
 		}
 

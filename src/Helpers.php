@@ -174,6 +174,15 @@ class Helpers {
 	}
 
 	/**
+	 * Returns the Plausible CE domain set with the PLAUSIBLE_SELF_HOSTED_DOMAIN constant, if any.
+	 *
+	 * @return string
+	 */
+	public static function get_self_hosted_domain_constant() {
+		return defined( 'PLAUSIBLE_SELF_HOSTED_DOMAIN' ) ? (string) PLAUSIBLE_SELF_HOSTED_DOMAIN : '';
+	}
+
+	/**
 	 * Returns the key of the currently used Language Domain.
 	 *
 	 * @since              v2.6.0
