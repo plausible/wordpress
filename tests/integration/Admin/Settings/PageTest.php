@@ -73,6 +73,55 @@ class PageTest extends TestCase {
 	}
 
 	/**
+	 * The proxy can't be enabled for Plausible CE, but an enabled proxy can still be turned off.
+	 *
+	 * @see Page::__construct()
+	 */
+	public function testProxyFieldForPlausibleCE() {
+		$get = $_GET;
+
+		unset( $_GET['plausible_proxy'] );
+		add_filter( 'plausible_analytics_settings', [ $this, 'enableSelfHosted' ] );
+		add_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
+
+		try {
+			$this->assertTrue( $this->getField( ( new Page() )->fields, 'proxy_enabled', 'checkbox' )['disabled'] );
+
+			remove_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
+			add_filter( 'plausible_analytics_settings', [ $this, 'enableProxy' ] );
+
+			$this->assertFalse( $this->getField( ( new Page() )->fields, 'proxy_enabled', 'checkbox' )['disabled'] );
+		} finally {
+			remove_filter( 'plausible_analytics_settings', [ $this, 'enableSelfHosted' ] );
+			remove_filter( 'plausible_analytics_settings', [ $this, 'disableProxy' ] );
+			remove_filter( 'plausible_analytics_settings', [ $this, 'enableProxy' ] );
+			$_GET = $get;
+		}
+	}
+
+	/**
+	 * @param array $settings
+	 *
+	 * @return array
+	 */
+	public function enableSelfHosted( $settings ) {
+		$settings['self_hosted_domain'] = 'plausible.example.com';
+
+		return $settings;
+	}
+
+	/**
+	 * @param array $settings
+	 *
+	 * @return array
+	 */
+	public function enableProxy( $settings ) {
+		$settings['proxy_enabled'] = 'on';
+
+		return $settings;
+	}
+
+	/**
 	 * Disable the proxy, which also disables the Domain name field.
 	 *
 	 * @param array $settings
@@ -90,20 +139,21 @@ class PageTest extends TestCase {
 	 *
 	 * @param array  $fields
 	 * @param string $slug
+	 * @param string $type
 	 *
 	 * @return array
 	 */
-	private function getField( $fields, $slug ) {
+	private function getField( $fields, $slug, $type = 'text' ) {
 		foreach ( $fields as $field ) {
 			if ( ! is_array( $field ) ) {
 				continue;
 			}
 
-			if ( ( $field['slug'] ?? '' ) === $slug && ( $field['type'] ?? '' ) === 'text' ) {
+			if ( ( $field['slug'] ?? '' ) === $slug && ( $field['type'] ?? '' ) === $type ) {
 				return $field;
 			}
 
-			$found = $this->getField( $field, $slug );
+			$found = $this->getField( $field, $slug, $type );
 
 			if ( $found ) {
 				return $found;

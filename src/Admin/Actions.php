@@ -38,13 +38,20 @@ class Actions {
 	/**
 	 * Store the PLAUSIBLE_SELF_HOSTED_DOMAIN constant as the Domain name setting for Plausible CE, when they differ.
 	 *
-	 * @param string|null $domain Defaults to the constant's value.
+	 * @return void
+	 */
+	public function maybe_sync_self_hosted_domain() {
+		$this->sync_self_hosted_domain( Helpers::get_self_hosted_domain_constant() );
+	}
+
+	/**
+	 * Store $domain as the Domain name setting for Plausible CE, when it differs.
+	 *
+	 * @param string $domain
 	 *
 	 * @return void
 	 */
-	public function maybe_sync_self_hosted_domain( $domain = null ) {
-		$domain = $domain ?? Helpers::get_self_hosted_domain_constant();
-
+	public function sync_self_hosted_domain( $domain ) {
 		if ( ! $domain || $domain === Helpers::get_settings()['self_hosted_domain'] ) {
 			return;
 		}
