@@ -27,11 +27,39 @@ class Actions {
 	 */
 	public function __construct() {
 		add_action( 'admin_enqueue_scripts', [ $this, 'register_assets' ] );
+		add_action( 'admin_init', [ $this, 'maybe_sync_self_hosted_domain' ], 9 );
 		add_action( 'admin_init', [ $this, 'maybe_redirect_to_wizard' ] );
 		add_action( 'admin_notices', [ $this, 'show_unconfigured_multilang_domains_notice' ] );
 		add_action( 'admin_notices', [ $this, 'show_wizard_notice' ] );
 		add_action( 'admin_notices', [ $this, 'show_domain_mismatch_notice' ] );
 		add_action( 'update_option_plausible_analytics_settings', [ $this, 'maybe_refresh_data_domains' ], 10, 2 );
+	}
+
+	/**
+	 * Store the PLAUSIBLE_SELF_HOSTED_DOMAIN constant as the Domain name setting for Plausible CE, when they differ.
+	 *
+	 * @return void
+	 */
+	public function maybe_sync_self_hosted_domain() {
+		$this->sync_self_hosted_domain( Helpers::get_self_hosted_domain_constant() );
+	}
+
+	/**
+	 * Store $domain as the Domain name setting for Plausible CE, when it differs.
+	 *
+	 * @param string $domain
+	 *
+	 * @return void
+	 */
+	public function sync_self_hosted_domain( $domain ) {
+		if ( ! $domain || $domain === Helpers::get_settings()['self_hosted_domain'] ) {
+			return;
+		}
+
+		Helpers::update_setting( 'self_hosted_domain', $domain );
+
+		// The cached Tracker ID belongs to the previous instance.
+		delete_option( 'plausible_analytics_tracker_id' );
 	}
 
 	/**
