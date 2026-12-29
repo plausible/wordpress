@@ -590,6 +590,13 @@ class IntegrationsTest extends TestCase {
 			$this->assertNull( $this->createGravityFormsGoal( false ) );
 			// Ecommerce revenue is disabled.
 			$this->assertNull( $this->createGravityFormsGoal( [], [] ) );
+			// Ecommerce revenue is disabled in the submitted settings, but not yet in the saved ones.
+			$saved = function () {
+				return [ 'enhanced_measurements' => [ 'revenue' ] ];
+			};
+			add_filter( 'pre_option_plausible_analytics_settings', $saved );
+			$this->assertNull( $this->createGravityFormsGoal( [], [ 'form-completions' ] ) );
+			remove_filter( 'pre_option_plausible_analytics_settings', $saved );
 
 			delete_option( 'rg_gforms_currency' );
 			$this->assertEquals( [ 'GF Complete Purchase', 'USD' ], $this->createGravityFormsGoal( [] ) );

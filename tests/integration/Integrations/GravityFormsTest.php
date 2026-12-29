@@ -85,9 +85,6 @@ class GravityFormsTest extends TestCase {
 			return $response;
 		}
 
-		// The entry is already marked while the request is pending.
-		$this->assertNotEmpty( $this->meta['7'][ Integrations::PURCHASE_TRACKED_META_KEY ] ?? null );
-
 		$this->sent[] = json_decode( $args['body'], true );
 
 		if ( is_wp_error( $this->response_code ) ) {
@@ -195,6 +192,27 @@ class GravityFormsTest extends TestCase {
 
 			$this->meta = [];
 		}
+	}
+
+	/**
+	 * @see GravityForms::track_purchase()
+	 * @return void
+	 */
+	public function testTrackPurchaseSkipsEntryClaimedByAnotherRequest() {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+		\WP_Upgrader::create_lock( 'plausible_analytics_gf_purchase_7', MINUTE_IN_SECONDS );
+
+		try {
+			$this->assertEquals( 'Thanks!', $this->confirm() );
+			$this->assertEquals( [], $this->sent );
+			$this->assertEquals( [], $this->meta );
+		} finally {
+			\WP_Upgrader::release_lock( 'plausible_analytics_gf_purchase_7' );
+		}
+
+		$this->confirm();
+		$this->assertCount( 1, $this->sent );
 	}
 
 	/**

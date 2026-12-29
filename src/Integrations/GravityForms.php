@@ -77,34 +77,40 @@ class GravityForms {
 			return $confirmation;
 		}
 
-		// Don't track on page reload.
-		if ( gform_get_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY ) ) {
+		// Only one of two overlapping requests may send the event. A lock left behind by a crash expires.
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+		$lock = 'plausible_analytics_gf_purchase_' . $entry['id'];
+
+		if ( ! \WP_Upgrader::create_lock( $lock, MINUTE_IN_SECONDS ) ) {
 			return $confirmation;
 		}
 
-		// Marked before the request, so a reload while it's pending doesn't send it twice.
-		gform_update_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY, true );
+		// Don't track on page reload.
+		if ( ! gform_get_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY ) ) {
+			$proxy = new Proxy( false );
 
-		$proxy = new Proxy( false );
+			$response = $proxy->do_request(
+				$this->event_goals['purchase'],
+				null,
+				$entry['source_url'],
+				[
+					EnhancedMeasurements::ECOMMERCE_REVENUE => [
+						'amount'   => (string) $entry['payment_amount'],
+						'currency' => $entry['currency'],
+					],
+				]
+			);
 
-		$response = $proxy->do_request(
-			$this->event_goals['purchase'],
-			null,
-			$entry['source_url'],
-			[
-				EnhancedMeasurements::ECOMMERCE_REVENUE => [
-					'amount'   => (string) $entry['payment_amount'],
-					'currency' => $entry['currency'],
-				],
-			]
-		);
+			$code = (int) wp_remote_retrieve_response_code( $response );
 
-		$code = (int) wp_remote_retrieve_response_code( $response );
-
-		// Unmark a failed request, so the next reload tries again.
-		if ( $code < 200 || $code >= 300 ) {
-			gform_delete_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY );
+			// A failed request isn't marked, so the next reload tries again.
+			if ( $code >= 200 && $code < 300 ) {
+				gform_update_meta( $entry['id'], Integrations::PURCHASE_TRACKED_META_KEY, true );
+			}
 		}
+
+		\WP_Upgrader::release_lock( $lock );
 
 		return $confirmation;
 	}
