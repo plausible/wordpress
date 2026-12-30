@@ -36,6 +36,11 @@ class Integrations {
 			new Integrations\EDD(); // @codeCoverageIgnore
 		}
 
+		// Gravity Forms (payment add-ons)
+		if ( self::is_gravity_forms_active() && EnhancedMeasurements::is_enabled( EnhancedMeasurements::ECOMMERCE_REVENUE ) ) {
+			new Integrations\GravityForms();
+		}
+
 		// Form Plugins
 		if ( EnhancedMeasurements::is_enabled( EnhancedMeasurements::FORM_COMPLETIONS ) ) {
 			new Integrations\FormSubmit(); // @codeCoverageIgnore
@@ -69,5 +74,13 @@ class Integrations {
 	 */
 	public static function is_edd_recurring_active() {
 		return apply_filters( 'plausible_analytics_integrations_edd_recurring', function_exists( 'EDD_Recurring' ) );
+	}
+
+	/**
+	 * Checks if Gravity Forms is installed and activated.
+	 * @return bool
+	 */
+	public static function is_gravity_forms_active() {
+		return apply_filters( 'plausible_analytics_integrations_gravity_forms', class_exists( 'GFForms' ) );
 	}
 }

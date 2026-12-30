@@ -56,4 +56,29 @@ class IntegrationsTest extends TestCase {
 			remove_filter( 'plausible_analytics_integrations_edd', '__return_true' );
 		}
 	}
+
+	/**
+	 * Tests if the Gravity Forms integration is active, and that it's only loaded when Ecommerce revenue is enabled.
+	 */
+	public function testGravityForms() {
+		try {
+			$this->assertFalse( Integrations::is_gravity_forms_active() );
+
+			add_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
+
+			$this->assertTrue( Integrations::is_gravity_forms_active() );
+
+			new Integrations();
+			$this->assertFalse( has_filter( 'gform_confirmation' ) );
+
+			add_filter( 'plausible_analytics_settings', [ $this, 'enableRevenue' ] );
+
+			new Integrations();
+			$this->assertTrue( has_filter( 'gform_confirmation' ) );
+		} finally {
+			remove_filter( 'plausible_analytics_integrations_gravity_forms', '__return_true' );
+			remove_filter( 'plausible_analytics_settings', [ $this, 'enableRevenue' ] );
+			remove_all_filters( 'gform_confirmation' );
+		}
+	}
 }

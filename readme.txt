@@ -260,6 +260,7 @@ Please make sure you make a backup of your database before updating any version 
 == Changelog ==
 
 = 2.6.6 =
+* Added: one-time payments made through Gravity Forms' payment add-ons are now tracked as revenue when Ecommerce revenue is enabled.
 * Fixed: the proxy no longer rejects events when the Domain Name setting is outdated, e.g. after renaming the site in Plausible.
 * Added: an admin notice when the Domain Name doesn't match the domain your API token belongs to in Plausible.
 * Fixed: searching from a search results page no longer nests the previous search_source in the search address.
